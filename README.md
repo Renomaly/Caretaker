@@ -20,3 +20,7 @@ dotnet test tests/Renomaly.Caretaker.Core.Tests
 ```
 
 `CaretakerSays.txt` holds the answers Renomaly wrote. They are never reworded.
+
+## Licence
+
+Copyright (c) 2026 Renomaly. The code and art are under the [GNU Affero General Public License, version 3 only](LICENSE) (AGPL-3.0-only).
