@@ -209,7 +209,7 @@ public sealed partial class CaretakerStage
         ImGui.SetNextWindowSize(size, ImGuiCond.Always);
         Choose();
         using var style = ImRaii.PushStyle(ImGuiStyleVar.WindowPadding, Vector2.Zero).Push(ImGuiStyleVar.WindowBorderSize, 0f).Push(ImGuiStyleVar.WindowMinSize, Vector2.One);
-        if (ImGui.Begin(BubbleWindow, Loose | ImGuiWindowFlags.NoBackground))
+        if (ImGui.Begin(bubbleWindow, Loose | ImGuiWindowFlags.NoBackground))
         {
             using var content = Look.PushContent();
             var draw = ImGui.GetWindowDrawList();

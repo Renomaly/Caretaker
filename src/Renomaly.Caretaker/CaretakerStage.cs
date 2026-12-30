@@ -18,9 +18,6 @@ public sealed partial class CaretakerStage : IDisposable
     private const ImGuiWindowFlags Loose = ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoFocusOnAppearing
         | ImGuiWindowFlags.NoNav | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoDocking;
 
-    private const string BubbleWindow = "##renomaly-caretaker-bubble";
-    private const string FigureWindow = "##renomaly-caretaker";
-    private static readonly string[] Mine = [BubbleWindow, FigureWindow];
     private const int LongestQuestion = 160;
 
     // How long it takes to hop out of the window or back into it, in seconds, and how small it is in there.
@@ -28,6 +25,12 @@ public sealed partial class CaretakerStage : IDisposable
     private const float InWindow = 0.12f;
 
     private readonly ICaretakerHost host;
+
+    // Every plugin draws into the same ImGui, so his windows carry the name of the plugin that shows him.
+    private readonly string figureWindow;
+    private readonly string bubbleWindow;
+    private readonly string[] windows;
+
     private readonly CaretakerArt art;
     private readonly CaretakerLight light;
     private readonly CaretakerWardrobe wardrobe = new();
@@ -85,6 +88,9 @@ public sealed partial class CaretakerStage : IDisposable
     {
         ArgumentNullException.ThrowIfNull(host);
         this.host = host;
+        figureWindow = $"##{host.Name.ToLowerInvariant()}-caretaker";
+        bubbleWindow = figureWindow + "-bubble";
+        windows = [bubbleWindow, figureWindow];
         art = new CaretakerArt(textures, log);
         light = new CaretakerLight(host.Look);
     }
@@ -342,7 +348,7 @@ public sealed partial class CaretakerStage : IDisposable
     {
         if (toFront || (host.Window.IsFocused && Under(host.Window.Name)) || (meets && host.SetUp is { IsFocused: true } setUp && Under(setUp.Name)))
         {
-            foreach (var name in Mine)
+            foreach (var name in windows)
             {
                 if (ImGuiP.FindWindowByName(name) is { IsNull: false } mine)
                 {
@@ -355,7 +361,7 @@ public sealed partial class CaretakerStage : IDisposable
     }
 
     // Whether its bubble or the figure is behind that window.
-    private static bool Under(string window)
+    private bool Under(string window)
     {
         if (ImGuiP.FindWindowByName(window) is not { IsNull: false } other)
         {
@@ -363,7 +369,7 @@ public sealed partial class CaretakerStage : IDisposable
         }
 
         var at = ImGuiP.FindWindowDisplayIndex(other.RootWindowDockTree);
-        foreach (var name in Mine)
+        foreach (var name in windows)
         {
             if (ImGuiP.FindWindowByName(name) is { IsNull: false } mine && ImGuiP.FindWindowDisplayIndex(mine) < at)
             {
@@ -454,7 +460,7 @@ public sealed partial class CaretakerStage : IDisposable
         Choose();
         using var style = ImRaii.PushStyle(ImGuiStyleVar.WindowPadding, Vector2.Zero).Push(ImGuiStyleVar.WindowBorderSize, 0f).Push(ImGuiStyleVar.WindowMinSize, Vector2.One);
         var stands = phase == Phase.Here && !carried && flight is null;
-        if (ImGui.Begin(FigureWindow, Loose | ImGuiWindowFlags.NoBackground | (stands ? ImGuiWindowFlags.None : ImGuiWindowFlags.NoInputs)))
+        if (ImGui.Begin(figureWindow, Loose | ImGuiWindowFlags.NoBackground | (stands ? ImGuiWindowFlags.None : ImGuiWindowFlags.NoInputs)))
         {
             if (stands)
             {
