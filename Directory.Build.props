@@ -1,0 +1,24 @@
+<Project>
+  <!-- Shared settings for every project in the repository. -->
+  <PropertyGroup>
+    <Authors>Renomaly</Authors>
+    <Copyright>Copyright (c) 2026 Renomaly</Copyright>
+    <Company>Renomaly</Company>
+    <Product>Caretaker</Product>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+
+    <!-- Reproducible output that carries no local machine paths or user names. -->
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+    <PathMap>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)'))=/_/</PathMap>
+    <DebugType>embedded</DebugType>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+
+    <!-- No git commit IDs in the build: not in the version text ("0.1.0.130", not "0.1.0.130+<commit>") and no
+         Source Link data in the embedded symbols. A shipped DLL then can't point at a commit, even one later rewritten. -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <EnableSourceLink>false</EnableSourceLink>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Everything about Caretaker that needs neither the game nor Dalamud, so it builds and tests on any OS. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Renomaly.Caretaker</RootNamespace>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <!-- A plugin's own QA and Dev builds draw him as fast as the real one. Without this only Release would be optimized. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'QA' Or '$(Configuration)' == 'Dev'">
+    <Optimize>true</Optimize>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- His 3D model, the picture on its surface, and his outfits (see CaretakerFiles). -->
+    <EmbeddedResource Include="..\..\assets\**" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

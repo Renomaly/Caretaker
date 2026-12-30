@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Renomaly.Caretaker.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Renomaly.Caretaker.Core\Renomaly.Caretaker.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- What Renomaly wrote for him. It's never reworded (see ChatterTests). -->
+    <EmbeddedResource Include="CaretakerSays.txt" LogicalName="CaretakerSays.txt" />
+  </ItemGroup>
+</Project>
