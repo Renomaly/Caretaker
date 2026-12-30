@@ -8,12 +8,15 @@ This repository holds what every plugin shares: how he looks, moves and dresses,
 | --- | --- |
 | `src/Renomaly.Caretaker.Core/Look` | The 3D model, poses, movement, outfits, sparks, and where he stands on the screen |
 | `src/Renomaly.Caretaker.Core/Talk` | Small talk, job lines, how he speaks, and matching a question to a known one |
+| `src/Renomaly.Caretaker` | Him in the game: the figure, his bubble, carrying, size, his introduction, the light on the page, and changing jobs |
 | `assets` | The model, the picture on its surface, and eight seasonal outfits, built into the DLL |
 | `tests` | Tests for all of it |
 
-Nothing here needs the game or Dalamud. The part that draws him in a plugin's window is still in EstateKeeper and moves here next.
+`Renomaly.Caretaker.Core` needs neither the game nor Dalamud. `Renomaly.Caretaker` needs Dalamud: a plugin references it and gives him an `ICaretakerHost`, which holds the plugin's windows, colours, typefaces, answers, and what the player chose.
 
-## Tests
+## Building and tests
+
+To build `Renomaly.Caretaker` without the game, unzip https://goatcorp.github.io/dalamud-distrib/latest.zip and set `DALAMUD_HOME` to that folder, with a slash at the end. The tests don't need it.
 
 ```
 dotnet test tests/Renomaly.Caretaker.Core.Tests

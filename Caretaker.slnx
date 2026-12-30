@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Renomaly.Caretaker/Renomaly.Caretaker.csproj" />
     <Project Path="src/Renomaly.Caretaker.Core/Renomaly.Caretaker.Core.csproj" />
   </Folder>
   <Folder Name="/tests/">
