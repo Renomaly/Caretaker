@@ -2,6 +2,7 @@ using System.Numerics;
 using System.Reflection;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
+using Dalamud.Interface.Textures.TextureWraps;
 using Dalamud.Plugin.Services;
 
 namespace Renomaly.Caretaker.Tests;
@@ -114,6 +115,28 @@ public sealed unsafe class DrawnTests : IDisposable
         Assert.Single(game.Troubles);
     }
 
+    /// <summary>
+    /// ImGui checks at the end of a frame that whoever fills a drawing's points and corners by hand moved its writing places
+    /// along. He's the last thing drawn in his window, so nothing after him puts them right.
+    /// </summary>
+    [DrawnFact]
+    public void HisDrawingIsLeftAsImGuiWantsIt()
+    {
+        curio.Share.Toggle(curio.At);
+        Assert.True(SpinWait.SpinUntil(
+            () =>
+            {
+                Frames(1);
+                return ImGuiP.FindWindowByName("##curio-caretaker") is { IsNull: false } window && window.DrawList.VtxBuffer.Size > 10_000;
+            },
+            TimeSpan.FromSeconds(20)));
+
+        var draw = ImGuiP.FindWindowByName("##curio-caretaker").DrawList;
+        Assert.True(draw.VtxWritePtr == draw.VtxBuffer.Data + draw.VtxBuffer.Size, "The next point would go to the wrong place.");
+        Assert.True(draw.IdxWritePtr == draw.IdxBuffer.Data + draw.IdxBuffer.Size, "The next corner would go to the wrong place.");
+        Assert.Empty(game.Troubles);
+    }
+
     // The middle of the window he's drawn in.
     private static Vector2 Him(string plugin)
     {
@@ -151,7 +174,7 @@ public sealed unsafe class DrawnTests : IDisposable
         {
             At = at;
             Look = new DrawnLook();
-            Plugin = game.Load(name, h => Stage = new CaretakerStage(h, Nothing<ITextureProvider>.Make(), Nothing<IPluginLog>.Make()) { EventRuns = () => false }, Look, () => Open ? (At, new Vector2(500, 400)) : null);
+            Plugin = game.Load(name, h => Stage = new CaretakerStage(h, Textures.Make(), Nothing<IPluginLog>.Make()) { EventRuns = () => false }, Look, () => Open ? (At, new Vector2(500, 400)) : null);
 
             // The field for questions needs Dalamud's own typeface for its arrow.
             Plugin.Quiet = true;
@@ -246,7 +269,24 @@ public sealed unsafe class DrawnTests : IDisposable
         }
     }
 
-    // A service of Dalamud's that does nothing. Without textures he has no picture, and all else is as in the game.
+    // Dalamud's textures, as far as he needs them: whatever picture he hands in is one without a number.
+    private class Textures : DispatchProxy
+    {
+        public static ITextureProvider Make() => Create<ITextureProvider, Textures>();
+
+        protected override object? Invoke(MethodInfo? method, object?[]? args) =>
+            method!.Name == nameof(ITextureProvider.CreateFromRawAsync) ? Task.FromResult(Picture.Make()) : throw new NotSupportedException(method.Name);
+    }
+
+    private class Picture : DispatchProxy
+    {
+        public static IDalamudTextureWrap Make() => Create<IDalamudTextureWrap, Picture>();
+
+        protected override object? Invoke(MethodInfo? method, object?[]? args) =>
+            method!.ReturnType is { IsValueType: true } type && type != typeof(void) ? Activator.CreateInstance(type) : null;
+    }
+
+    // A service of Dalamud's that does nothing.
     private class Nothing<T> : DispatchProxy
         where T : class
     {
