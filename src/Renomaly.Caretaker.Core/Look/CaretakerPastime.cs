@@ -1,21 +1,38 @@
 namespace Renomaly.Caretaker;
 
-/// <summary>What Caretaker does by himself while nobody needs him: a little act now and then.</summary>
-public sealed class CaretakerPastime
+/// <summary>What Caretaker does by himself while nobody needs him: a little act now and then. Renomaly chose the times (2026-12-31).</summary>
+/// <param name="random">What picks the times and the acts, or null for the usual one.</param>
+public sealed class CaretakerPastime(Random? random = null)
 {
-    /// <summary>How long nobody has to need him before the first one, and between two, in seconds.</summary>
-    public const float First = 40, Between = 90;
+    /// <summary>How long nobody has to need him before the first one, in seconds.</summary>
+    public static readonly (float From, float To) First = (15, 20);
 
-    /// <summary>How long after its last word he inspects an answer, in seconds.</summary>
+    /// <summary>How long it is from one to the next, in seconds.</summary>
+    public static readonly (float From, float To) Between = (45, 90);
+
+    /// <summary>How long he has to be out for a rare one, in seconds. It takes the place of the next usual one.</summary>
+    public static readonly (float From, float To) Rare = (600, 1200);
+
+    /// <summary>How long after its last word he inspects an answer, in seconds. That's his first one then.</summary>
     public const float Inspects = 12;
 
-    private static readonly CaretakerAct[] Acts = [CaretakerAct.Lantern, CaretakerAct.Peekaboo, CaretakerAct.Star, CaretakerAct.Sneeze];
+    // For an act that has no end of its own.
+    private const float Lasts = 2.4f;
 
+    private readonly Random random = random ?? Random.Shared;
     private float quiet;
-    private float until = First;
+    private float? until;
+    private float? rare;
     private float going;
-    private int done;
+    private CaretakerAct? last;
+    private CaretakerAct? lastRare;
     private bool inspected;
+
+    /// <summary>Gets what he does now and then.</summary>
+    public static IReadOnlyList<CaretakerAct> Usual { get; } = [CaretakerAct.Lantern, CaretakerAct.Peekaboo, CaretakerAct.Scarf];
+
+    /// <summary>Gets what he does once in a while.</summary>
+    public static IReadOnlyList<CaretakerAct> Special { get; } = [CaretakerAct.Star, CaretakerAct.Sneeze];
 
     /// <summary>Gets what he does, or null for nothing.</summary>
     public CaretakerAct? Act { get; private set; }
@@ -26,16 +43,20 @@ public sealed class CaretakerPastime
     /// <param name="seconds">How long ago that was asked last.</param>
     public void Next(bool needed, bool answered, float seconds)
     {
+        // Being needed doesn't put off a rare one, or a player who asks a lot would never see any. The next usual one can
+        // be a while off, so it's due early enough for that.
+        rare = (rare ?? Within((Rare.From, Rare.To - Between.To))) - seconds;
         if (needed)
         {
             Reset();
             return;
         }
 
+        quiet += seconds;
         if (Act is { } act)
         {
             going += seconds;
-            if (going < CaretakerSkits.Seconds(act))
+            if (going < (CaretakerSkits.Seconds(act) ?? Lasts))
             {
                 return;
             }
@@ -45,19 +66,36 @@ public sealed class CaretakerPastime
 
         // Each answer is inspected once.
         inspected &= answered;
-        quiet += seconds;
+        until ??= Within(First);
         if (answered && !inspected && quiet >= Inspects)
         {
-            (Act, going, inspected) = (CaretakerAct.Inspect, 0, true);
+            inspected = true;
+            Do(CaretakerAct.Inspect);
+        }
+        else if (quiet >= until && rare <= 0)
+        {
+            rare = null;
+            Do((lastRare = Other(Special, lastRare)).Value);
         }
         else if (quiet >= until)
         {
-            (Act, going, until) = (Acts[done++ % Acts.Length], 0, quiet + Between);
+            Do((last = Other(Usual, last)).Value);
         }
     }
 
     /// <summary>He's needed, so he stops at once and starts counting anew.</summary>
-    public void Reset() => (Act, quiet, until, going, inspected) = (null, 0, First, 0, false);
+    public void Reset() => (Act, quiet, until, going, inspected) = (null, 0, null, 0, false);
+
+    private void Do(CaretakerAct act) => (Act, going, until) = (act, 0, quiet + Within(Between));
+
+    // Never the same one twice in a row.
+    private CaretakerAct Other(IReadOnlyList<CaretakerAct> acts, CaretakerAct? before)
+    {
+        List<CaretakerAct> others = [.. acts.Where(a => a != before)];
+        return others[random.Next(others.Count)];
+    }
+
+    private float Within((float From, float To) times) => times.From + ((times.To - times.From) * random.NextSingle());
 }
 
 /// <summary>Notices when Caretaker is shaken from side to side while he's carried.</summary>
