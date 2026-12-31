@@ -16,7 +16,7 @@ public sealed partial class CaretakerShare
     private Vector2 farFlame;
 
     // How he is, for a plugin that doesn't show him.
-    private readonly record struct How(bool IsOut, bool MayCome, bool Brings, bool Heard, bool TellsResults, CaretakerSeason Wears, (Vector2 From, Vector2 To)? Covers);
+    private readonly record struct How(bool IsOut, bool MayCome, bool Brings, bool Heard, bool TellsResults, CaretakerSeason Wears, (Vector2 From, Vector2 To)? Covers, int Says);
 
     private How State
     {
@@ -40,7 +40,8 @@ public sealed partial class CaretakerShare
                 heard.Is("heard"),
                 heard.Is("results"),
                 heard.One<CaretakerSeason>("wears") ?? CaretakerSeason.None,
-                heard.Point("from") is { } from && heard.Point("to") is { } to ? (from, to) : null);
+                heard.Point("from") is { } from && heard.Point("to") is { } to ? (from, to) : null,
+                heard.Whole("says"));
             state = (now, how);
             return how;
         }
@@ -157,6 +158,7 @@ public sealed partial class CaretakerShare
                     ["heard"] = figure.Heard,
                     ["results"] = figure.TellsResults,
                     ["wears"] = figure.Wears.ToString(),
+                    ["says"] = figure.IsOut && figure.Reply is { } spoken && spoken.From == from ? spoken.Number : 0,
                 }
                 .With("from", Parcel.Of(figure.Covers?.From))
                 .With("to", Parcel.Of(figure.Covers?.To));
