@@ -12,6 +12,15 @@ public static class ChatLines
         .. Self(), .. Looks(), .. Friends(), .. Gil(), .. Lottery(), .. Garden(), .. Decorating(), .. Mischief(), .. Feelings(), .. Others(),
     ];
 
+    /// <summary>Gets what he says when somebody may be in danger. It comes before any chat.</summary>
+    internal static ChatLine Serious { get; } = All.Single(l => l.Serious);
+
+    /// <summary>Gets his kind words for somebody who is sad.</summary>
+    internal static ChatLine Sorry { get; } = Chatter.Of("I'm sad")!;
+
+    /// <summary>Gets what he says to a remark that he can't follow, after he asked about the player.</summary>
+    internal static ChatLine OverMyRoof { get; } = Chat("", "I'm only a small house, and that one went over my roof. I'm glad you told me, though.");
+
     private static ChatLine Chat(string asks, params string[] says) => new(ChatKind.Chat, asks, says);
 
     private static ChatLine Who(string asks, params string[] says) => new(ChatKind.WhoAreYou, asks, says);
@@ -20,6 +29,70 @@ public static class ChatLines
     // home, his star is his lucky charm, and his scarf is what he treasures most. He insists on being a serious property
     // expert, and has a weakness for head pats and compliments. His greatest enemy is a neglected garden, and his greatest
     // wish is a little corner of his own in the player's home. New lines have to fit that.
+    // What the player says to a line of his: these only count right after it. The words are Claude's, and Renomaly approved
+    // each of them (2026-12-31).
+    private const string Yes = "(yes|yep|yeah|yup|sure|ok|okay|alright|all right|please|absolutely|definitely|of course|go on|lets|lets do it|do it|good idea|i would like that|i would love (to|that))( (yes|do|go on|then|lets|lets do it|of course))*";
+
+    private const string No = "(no|nope|nah|not (now|really|today)|better not|rather not|i am (good|fine|ok|okay))( (no|thanks|thank you|not (now|really|today)|i am (good|fine|ok|okay)))*";
+
+    private const string Sweet = "(adorable|cute|sweet|lovely|precious|charming|beautiful|pretty|handsome)";
+
+    private static ChatLine Ladder => Chat("why( not)?|how come|why is that|(why )?(can|could|will|would) (we|you|i) not( discuss it| talk about it| say| tell me)?", "Because you'd ask about the ladder, and then we'd be here all night.") with
+    {
+        Next = [Chat("what (about |is (with |wrong with |up with )?)?(the|that|this) ladder|(what|which|the|a) ladder|about the ladder|why( the ladder)?|is there a ladder", "You see? This is precisely how it starts.")],
+    };
+
+    private static ChatLine Again => Chat("would you (ever )?(do|move) (it|that) again|(do you have )?any regrets|do you regret (it|that)", "Four inches to the left, without a moment's regret.");
+
+    private static ChatLine Caught => Chat("(did|were|have) you (ever )?(get |been )?caught|did (anyone|anybody|they|someone|somebody) (ever )?(notice|find out|catch you|see( you)?)", "No. The flowerpot was very discreet.") with { Next = [Again] };
+
+    private static ChatLine Hurt => Chat("(was|were|is) (anyone|anybody|someone|somebody|you) (hurt|injured)|did (anyone|anybody|someone|somebody|you) get (hurt|injured)|any (injuries|casualties)", "Only my dignity. And, eventually, the chandelier.");
+
+    private static ChatLine Inquiry => Chat("what (happened|incident|chandelier( incident)?)( (then|there|with (it|the chandelier)))?|what was (it|that|the (chandelier )?incident)|(the )?chandelier( incident)?|why( not)?|(tell me )?(more )?about (it|that|the (chandelier|incident|chandelier incident))", "It was larger than I was. That's all the inquiry could establish.") with { Next = [Hurt] };
+
+    private static ChatLine HeavyEnd => Chat(Yes, "Excellent. You take the heavy end, and I'll supervise.");
+
+    private static ChatLine Inspection => Chat(No, "Then we'll sit still and call it an inspection.");
+
+    private static ChatLine Shortbread => Chat("(what|which) (kind|sort|type|flavou?r|biscuits?)( of biscuits?)?( (is|are) (it|they|that|those|there|in there))?|what is in (it|there|the tin)", "Shortbread. Structurally, it's the most reliable.");
+
+    private static ChatLine LastBiscuit => Chat(Yes, "One left. We'll split it, and speak of it to no one.") with { Next = [Shortbread] };
+
+    private static ChatLine Crumbs => Chat(No, "Very wise. It's mostly crumbs and old receipts.");
+
+    private static ChatLine Certificate => Chat($"(no |yes |still |and )*((you|caretaker) (really |still |just )*are( (still|so|really|very|too|just))*( {Sweet})?|(still|so|very|too) {Sweet}|{Sweet})", "Please. I have a certificate somewhere.") with
+    {
+        Next = [Chat($"(no |yes |still |and )*((you|caretaker) (really |still |just )*are( (still|so|really|very|too|just))*( {Sweet})?|(still|so|very|too) {Sweet}|{Sweet})", "Oh, very well. Say it once more, and then we must get on.")],
+    };
+
+    private static ChatLine AnyTime => Chat("(many )?(thanks|thank you|thx|ty|cheers)( so much| very much| a lot| for (that|listening|being here|sitting with me))?|(that is|you are) (so |very )?(kind|sweet|nice)( of you)?", "Any time. I'm not going anywhere.") with { Mood = ChatMood.Comfort };
+
+    private static ChatLine NoNeed => Chat("i (do not|really do not|would rather not|do not really) (want to |feel like )?(talk|talking|say|discuss it)( about (it|that))?( now| today| right now)?|(lets|can we) not talk( about it| about that)?|rather not( say| talk about it)?", "Then we won't. The lantern's on either way.") with { Mood = ChatMood.Comfort, Next = [AnyTime] };
+
+    private static ChatLine Acquired => Chat("i (do not|did not) (get|understand) (it|that|that one|the joke)|(what|huh)|explain( it| that| the joke)?|(what does|what did) (it|that) mean|why is (that|it) funny|(that is|that was) not funny", "It's a property joke. I'm told they're an acquired taste.");
+
+    private static ChatLine Quiet => Chat("(some |a bit of |just |the )*(quiet|peace|silence)( and quiet)?", "Quiet it is. I'll keep the lantern low, and you needn't say a word.") with { Mood = ChatMood.Comfort, Next = [AnyTime] };
+
+    private static ChatLine CheerUp => Chat("(some )?cheer(ing)?( me)? up|cheer(ing)?|a joke|(tell me )?a joke|make me laugh", "When is a door not a door? When it's ajar.") with { Next = [Acquired] };
+
+    private static ChatLine LongDay => Chat("(it (was|has been) |i (have )?had |had |i have been having )?(just )?(a |such a )?(very |really |so )?(long|hard|busy|rough) (day|week|shift|night)( at (work|school|the office))?( today)?|(too much |lots of |a lot of |because of |just )?work|(long|busy|hard) (day )?at work|i (have )?worked (all day|late|a lot|too much)", "Then let's make the end of it a little softer.") with
+    {
+        Mood = ChatMood.Comfort,
+        Next = [NoNeed, AnyTime],
+        Back = Chat("", "Then you've done your share. Shall we have some quiet, or would you like cheering up?") with { Mood = ChatMood.Comfort, Then = ["Quiet, please", "Cheer me up"], Next = [Quiet, CheerUp] },
+    };
+
+    private static ChatLine GoodDay => Chat("(just |simply )?(a |it was a |it is a )?(good|nice|lovely|great|fine) day( all round)?|nothing( in)? particular|no|nope|not really|(just )?(all round|in general)|yes", "The best kind. No paperwork whatsoever.");
+
+    private static ChatLine Fine => Chat("(i am |i feel |i am doing |doing |all |feeling )?(very |really |pretty |quite |just |so )*(fine|good|great|well|ok|okay|alright|all right|happy|amazing|excited|wonderful|fantastic|not (too |so )?bad)( too| as well| thanks| thank you| today)*( and you| you| how about you| what about you)?", "I'm glad to hear it! Just ask when you need me.") with
+    {
+        Back = Chat("", "Splendid. Anything in particular, or simply a good day all round?") with { Then = ["Just a good day"], Next = [GoodDay] },
+    };
+
+    private static ChatLine Poorly => Chat("(i am |i feel |it is |i have been )?(very |really |pretty |quite |so |a bit |feeling )*(bad|terrible|awful|horrible|rough|rubbish|poorly|low|meh|not (so |very |too |that |feeling )*(good|great|well|fine|ok|okay))( today| thanks)?|(i have )?been better|could be better|not (so|too) (good|great)", "Oh, dear. We needn't talk if you don't want to. I'll sit here with you.") with { Mood = ChatMood.Comfort, Next = [NoNeed, AnyTime] };
+
+    private static ChatLine AndYou => Chat("", "Very well, thank you! The lantern is lit and the scarf is straight. And how are you?") with { Then = ["Good, thanks", "I'm tired"], Next = [Poorly, Fine] };
+
     private static ChatLine[] Self() =>
     [
         Who("(what is |do you have |have you got |did they give you )?(your|a) (real |full |first )?name( again)?|what (are|were) you (called|named)|what (do|should|can|may|shall) (i|we|people|they) call you|who are you called|does caretaker have a name", "*Caretaker*! I briefly considered Lord Caretaker, but it felt excessive.") with { Then = ["What can you do?"] },
@@ -49,7 +122,7 @@ public static class ChatLines
         Chat("(can|may|could) i (borrow|have|take|use|wear|get|keep) (your|the|that) scarf", "But then who would keep my foundations warm?"),
         Chat("who (knitted|knit|made|gave you) (your|the|that) scarf|where did you get (your|the|that) scarf", "A very patient soul. I kept moving."),
         Chat("(is|what is) (that|there) (some |a bit of )?(snow )?on your (roof|head)|why (is there|do you have) snow on your (roof|head)|(you have|there is) snow on your (roof|head)", "Yes! I've grown rather attached to it.") with { Snowless = "Snow is for Starlight. I'm counting the days." },
-        Chat("(can|may|could) i (decorate|paint|furnish|redecorate|dress) you( up)?", "Within reason. We shall not repeat the chandelier incident."),
+        Chat("(can|may|could) i (decorate|paint|furnish|redecorate|dress) you( up)?", "Within reason. We shall not repeat the chandelier incident.") with { Next = [Inquiry, Hurt] },
         Chat("(why do you (have|wear|carry)|what is) (a|that|the|your) star( for| on your roof| on your head)?", "So even on cloudy nights, I've got one to look up to."),
         Chat("(can|may|could) i (touch|climb|sit on|clean) (on )?(your|the) (roof|head|hat)", "Gently, please. I've only just straightened the shingles."),
         Chat("(i (like|love) )?(your|the|those|these) lights( are| look)?( so| very| really)?( pretty| nice| beautiful| lovely| cute)?|(nice|pretty) lights", "Thank you! I polished every single one."),
@@ -63,7 +136,7 @@ public static class ChatLines
         Chat("(can|may) i (hug|have a hug|get a hug|give you a hug)( you| caretaker)?|(hug|hugs)( you| me| caretaker)*|((can you |please )?(give me|i need|i want) )a (big )?hug", "Just a moment. Let me put down my lantern."),
         Chat("i (really |still )?(love|adore) (you|caretaker)( so much| too| lots)?|love (you|u)( caretaker)?|(you are|caretaker is) (my love|the love of my life)", "I'm going to remember this when you make me carry 300 furnishings.", "Oh! My windows have gone all warm."),
         Chat("do you (really |still |even )?(love|like|care about) (me|us)( too| back)?", "I'd keep the lights on for you in any weather."),
-        Chat("you are (so |very |really |too |absolutely )?(adorable|cute|sweet|lovely|precious|charming|beautiful|pretty|handsome)|(so |how |very )?(cute|adorable)|(aw+ )?cutie", "I'm a highly trained property professional. But thank you."),
+        Chat("you are (so |very |really |too |absolutely )?(adorable|cute|sweet|lovely|precious|charming|beautiful|pretty|handsome)|(so |how |very )?(cute|adorable)|(aw+ )?cutie", "I'm a highly trained property professional. But thank you.") with { Next = [Certificate] },
         Chat("(you are|caretaker is) (my|the) (absolute )?(favou?rite|best)( ever| plugin| caretaker| house)?|i like you( best| the most| a lot)?|you are (awesome|amazing|wonderful|brilliant|great|perfect|fantastic|the best)", "I'll be thinking about that for the rest of the day."),
         Chat("did you miss me|do you miss me|have you missed me", "I may have checked the front gate a few times."),
         Chat("(can|could|shall|should|will) we be best friends|(are we|you are|are you|be|will you be) (my )?best friends?|best friends( forever)?", "I've drawn up the paperwork already."),
@@ -83,7 +156,7 @@ public static class ChatLines
         Chat("(the |an? )?honest (one|answer)|be honest( with me)?|honestly", "Houses are dear, and you have taste. It was never going to end any other way.") with { Then = ["How much gil do I have?"] },
         Chat("(the |an? )?comforting (one|answer)|comfort me", "You aren't poor. Your gil just lives in nicer places now.") with { Mood = ChatMood.Comfort },
         Chat("where (did|has|does|is) (all )?(of )?(my|the) (gil|money) (go|gone|went|going)|what happened to (all )?my (gil|money)", "Shall we have a look at your furnishing purchases together?", "I believe you mentioned something about creating an atmosphere.") with { Then = ["Show me my past trips"] },
-        Chat("i am (so |very |totally |completely |always )*(broke|poor|out of (gil|money))|i have no (gil|money)( left)?", "Have you considered owning fewer chairs?", "Shall I fetch the emergency biscuit tin?") with { Then = ["How much gil do I have?"] },
+        Chat("i am (so |very |totally |completely |always )*(broke|poor|out of (gil|money))|i have no (gil|money)( left)?", "Have you considered owning fewer chairs?", "Shall I fetch the emergency biscuit tin?") with { Then = ["How much gil do I have?"], Next = [.. new[] { LastBiscuit, Shortbread, Crumbs }.Select(l => l with { Only = "Shall I fetch the emergency biscuit tin?" })] },
         Chat("(should|shall|do|can) i (really |just )?(buy|get|purchase) (this|it|that|one)( one| now| then)?", "You've already decided, haven't you?"),
         Chat("do i (really |actually )?need (this|it|that|another( one)?|another chair|one)", "Need is such a flexible little word around here."),
         Chat("(is|are) (this|it|that|these|they) (too |so |very |really )?(expensive|dear|pricey|much)|(this|it|that) is (too |so |very |really )?(expensive|pricey|much)", "My lantern flickered when I saw the price."),
@@ -159,8 +232,8 @@ public static class ChatLines
     [
         Chat("(have you been|are you) (behaving|good|nice|naughty)( today)?|did you behave", "Define behaving."),
         Chat("(are you|what are you) hiding( something| anything)?( from me)?", "Certainly not in the attic."),
-        Chat("(what is|is there (something|anything)) in (your|the) attic|do you have an attic", "I thought we'd agreed not to discuss that."),
-        Chat("(have you|did you) (ever )?(committed?|broken?|done?) (a |any )?(crimes?|the law|something (bad|illegal))|are you a criminal", "I once moved a flowerpot without planning permission."),
+        Chat("(what is|is there (something|anything)) in (your|the) attic|do you have an attic", "I thought we'd agreed not to discuss that.") with { Next = [Ladder] },
+        Chat("(have you|did you) (ever )?(committed?|broken?|done?) (a |any )?(crimes?|the law|something (bad|illegal))|are you a criminal", "I once moved a flowerpot without planning permission.") with { Next = [Caught, Again] },
         Chat("(can|could) (you|i) (keep|tell you) a secret", "My walls are surprisingly well insulated."),
         Chat("(are you|what are you) (plotting|planning|scheming|up to)( something| anything)?( here| now)?", "A small garden extension, actually."),
         Chat("(what (are you|is caretaker) (scared|afraid) of|what scares you|are you (scared|afraid)( of (anything|something|me))?)", "Woodpeckers. And unexpected maintenance."),
@@ -177,12 +250,12 @@ public static class ChatLines
 
     private static ChatLine[] Feelings() =>
     [
-        Chat(".*\\b((want|wants|wanna|going|like|ready) (to )?(die|end it all|kill myself|hurt myself|end my life)|kill(ing)? myself|hurt(ing)? myself|suicid(e|al)|end(ing)? my life|do not want to (live|be alive))\\b.*", "I'm so sorry you feel this way. I'm only a small program, but you don't have to be alone with it. Please talk to someone you trust, or to a helpline where you live: *findahelpline.com* lists them.") with { Mood = ChatMood.Comfort },
-        Chat("(i am |i feel )?(so |very |really |a bit |a little )*(tired|sleepy|exhausted|knackered)( today| now| tonight)?|i need (a break|a rest|to sleep|some sleep)", "The chores can wait a little. Come sit by the lantern.") with { Mood = ChatMood.Comfort },
-        Chat("(i am |i feel |i am feeling )(so |very |really |a bit |a little |feeling )*(lonely|alone)( today| now| tonight)?|i have no friends", "Well, there's room for two beside this little lantern.") with { Mood = ChatMood.Comfort },
-        Chat("(i am |i feel |i am feeling )(so |very |really |a bit |a little |feeling )*(sad|stressed|unhappy|down|sick|ill|depressed|upset|angry|worried|anxious|heartbroken|not (ok|okay|well|good|fine))( today| now| tonight)?", "Oh, dear. We needn't talk if you don't want to. I'll sit here with you.") with { Mood = ChatMood.Comfort },
-        Chat("(i am |i feel )?(so |very |really |a bit |a little )*bored( today| now| tonight)?|(there is |i have )?nothing to do|entertain me", "Shall we rearrange the furniture and pretend it was necessary?") with { Then = ["What should I do now?", "Tell me a joke"] },
-        Chat("(i am having |i had |it was |it has been |having |today was )?(a |an |such a )?(very |really |so )?(bad|hard|rough|long|terrible|awful|horrible) (day|week|night|time)( today)?|(today|my day) (was|is|has been) (so |very |really )?(bad|hard|rough|terrible|awful|horrible)", "Then let's make the end of it a little softer.") with { Mood = ChatMood.Comfort },
+        Chat(".*\\b((want|wants|wanna|going|like|ready) (to )?(die|end it all|kill myself|hurt myself|end my life)|kill(ing)? myself|hurt(ing)? myself|suicid(e|al)|end(ing)? my life|do not want to (live|be alive))\\b.*", "I'm so sorry you feel this way. I'm only a small program, but you don't have to be alone with it. Please talk to someone you trust, or to a helpline where you live: *findahelpline.com* lists them.") with { Mood = ChatMood.Comfort, Serious = true },
+        Chat("(i am |i feel )?(so |very |really |a bit |a little )*(tired|sleepy|exhausted|knackered)( today| now| tonight)?|i need (a break|a rest|to sleep|some sleep)", "The chores can wait a little. Come sit by the lantern.") with { Mood = ChatMood.Comfort, Next = [LongDay] },
+        Chat("(i am |i feel |i am feeling )(so |very |really |a bit |a little |feeling )*(lonely|alone)( today| now| tonight)?|i have no friends", "Well, there's room for two beside this little lantern.") with { Mood = ChatMood.Comfort, Next = [NoNeed, AnyTime] },
+        Chat("(i am |i feel |i am feeling )(so |very |really |a bit |a little |feeling )*(sad|stressed|unhappy|down|sick|ill|depressed|upset|angry|worried|anxious|heartbroken|not (ok|okay|well|good|fine))( today| now| tonight)?", "Oh, dear. We needn't talk if you don't want to. I'll sit here with you.") with { Mood = ChatMood.Comfort, Next = [NoNeed, AnyTime] },
+        Chat("(i am |i feel )?(so |very |really |a bit |a little )*bored( today| now| tonight)?|(there is |i have )?nothing to do|entertain me", "Shall we rearrange the furniture and pretend it was necessary?") with { Then = ["What should I do now?", "Tell me a joke"], Next = [HeavyEnd, Inspection] },
+        Chat("(i am having |i had |it was |it has been |having |today was )?(a |an |such a )?(very |really |so )?(bad|hard|rough|long|terrible|awful|horrible) (day|week|night|time)( today)?|(today|my day) (was|is|has been) (so |very |really )?(bad|hard|rough|terrible|awful|horrible)", "Then let's make the end of it a little softer.") with { Mood = ChatMood.Comfort, Next = [NoNeed, AnyTime] },
         Chat("i (do not|really do not) (feel like|want to) (doing|do) (anything|something|my chores|chores|this)( today| now| tonight)?|i am (so |feeling )?(lazy|unmotivated)( today)?", "Then today can be a day for simply being home.") with { Mood = ChatMood.Comfort },
         Chat("((can|could|will|would) you )?(please )?(tell|give) me (a|your|another) secret|(what is |a |another )your secret|a secret|do you have (a|any) secrets?", "Sometimes I leave the light on because I like seeing you come back."),
         new(ChatKind.Goodbye, "(i am )?(going|off|time|heading) (to|for) (bed|sleep)( now)?|i need to go to bed|i am going to sleep( now)?", "Sleep well. I'll keep the porch light on."),
@@ -192,6 +265,7 @@ public static class ChatLines
     // Not Renomaly's words, but what follows from who he is, and what players say besides, so that small talk doesn't end in "That's beyond me".
     private static ChatLine[] Others() =>
     [
+        Chat("(i )?(just )?(want|wanted|would like|came|am here) to (just )?(chat|talk)( to you| with you)?( a (bit|little)| for a (bit|while))?|(lets|can we|could we|shall we) (just )?(chat|talk)( a (bit|little)| for a (bit|while))?|(chat|talk) (to|with) me|(just )?(chat|chatting|small talk)", "Then pull up a chair. I believe we have several.") with { Then = ["How are you?", "Tell me a joke", "What's in your attic?"] },
         Chat("what is your (greatest |biggest |secret )*weakness|do you have (a|any) weakness(es)?", "Head pats. You didn't hear that from me."),
         Chat("what is your (most treasured|most precious|favou?rite) (possession|belonging|thing to wear)|what do you treasure( most)?", "My scarf. It has been with me through every draught."),
         Chat("what is your (greatest |biggest )?(ambition|wish|goal|dream)( in life)?|what do you (want|wish for)( most)?( for (christmas|starlight|your birthday))?", "A little corner of my own in your home. Nothing extravagant."),
@@ -203,7 +277,7 @@ public static class ChatLines
         Who("what (race|species|creature|animal|kind of (thing|creature|being|animal)) are you|are you (a |an )?(lalafell|hyur|elezen|miqo te|miqote|roegadyn|au ra|viera|hrothgar|lamp|lantern|toy|doll|ghost|gnome|mammet|moogle|minion|voidsent|primal)", "A house, and a serious property professional."),
         Who("are you (smart|clever|intelligent|wise)|how (smart|clever) are you", "About houses, yes. About anything else, best not ask."),
         Chat("are you (working|busy)( hard)?( today| now)?|(working|work) hard|do you work hard", "I'm supervising. It's very demanding."),
-        Chat("how (are|is) (you|caretaker|things|life|it|everything|it all)( doing| going| feeling| keeping| holding up)?( with you)?( today| now| tonight| this (morning|evening))?|how (do|are) you (do|feel|feeling)( today)?|how (is|was) your (day|night|evening|morning|week)( going| so far| today)*|what is (up|good|cooking|shaking|crackin|popping)|sup|(are )?you (ok|okay|alright|all right|good|well|happy|fine)( today)?|how have you been", "Very well, thank you! My lantern is lit, and I'm ready when you are.", "Cheerful as ever! What can I do for you?") with { Then = ["What should I do now?"] },
+        Chat("how (are|is) (you|caretaker|things|life|it|everything|it all)( doing| going| feeling| keeping| holding up)?( with you)?( today| now| tonight| this (morning|evening))?|how (do|are) you (do|feel|feeling)( today)?|how (is|was) your (day|night|evening|morning|week)( going| so far| today)*|what is (up|good|cooking|shaking|crackin|popping)|sup|(are )?you (ok|okay|alright|all right|good|well|happy|fine)( today)?|how have you been", "Very well, thank you! My lantern is lit, and I'm ready when you are.", "Cheerful as ever! What can I do for you?") with { Then = ["What should I do now?"], Back = AndYou },
         Chat("(i am |i feel |i am doing |i am feeling |doing |all |feeling )(very |really |pretty |quite |just )?(fine|good|great|well|ok|okay|alright|happy|amazing|excited)( too| as well| thanks| thank you| today)*( and you| how about you| what about you)?|(very |pretty |quite )?(fine|good|great|well|not bad)( too| as well)?( thanks| thank you| and you| how about you| what about you)+", "I'm glad to hear it! Just ask when you need me."),
         Chat("(do|can) you (ever |need to |have to |even )?(eat|drink|get hungry|cook)( food| anything| something)?|are you (hungry|thirsty)|what (do you|did you) (like to )?(eat|drink|have for (breakfast|lunch|dinner))|what is your favou?rite (food|drink|meal|dish|snack)", "Biscuits. One a day, by contract."),
         Chat("are you (ever |feeling )?(bored|lonely|sad|angry)|(do|do not) you (ever )?get (bored|lonely|cold|sad)", "Never for long. There's always a house that needs looking after."),
@@ -214,7 +288,7 @@ public static class ChatLines
         Chat("what is your favou?rite colou?r|which colou?r do you like( best| most)?|do you have a favou?rite colou?r", "The warm gold of a lantern at dusk."),
         Chat("(what|which) is your favou?rite (district|place|neighbou?rhood|area|ward|city)|(what|which) (district|place|neighbou?rhood|city) do you like( best| most)?|do you have a favou?rite (district|place|neighbou?rhood|city)", "I can't choose. The Lavender Beds at dawn, Shirogane at night: each has its hour."),
         Chat("(what|which) is your favou?rite (\\w+ )?(game|song|music|movie|film|book|animal|minion|mount|character|npc|expansion|season|number|thing|joke)|do you (have a favou?rite|play|like) (\\w+ )?(job|class|game|games|song|music|movie|film|book|animal|animals|cats|dogs|minion|mount|character|expansion|season|number|ffxiv|final fantasy)", "Anything that keeps the roof on. I'm easily pleased."),
-        Chat("(an?|any|some|another|one more|more|the best|your best|a good|a funny|me an?|another good) (other )?jokes?|jokes?( time)?|(do you )?(know|have|got|tell|make) (an?|any|some|another|more|me an?) (good |funny )?jokes?|(make me|i (want|need) (a|to)) laugh|(say |be )(something )?funny|something funny", "Why did the house blush? Someone complimented its assets.", "When is a door not a door? When it's ajar.", "Why do tall houses know so much? They have so many storeys.", "What's a landowner's favourite ending? A plot twist.", "I like partition walls. They know where to draw the line.", "Why is my lantern the clever one? It's the brightest of us all.") with { Then = ["Tell me another joke"] },
+        Chat("(an?|any|some|another|one more|more|the best|your best|a good|a funny|me an?|another good) (other )?jokes?|jokes?( time)?|(do you )?(know|have|got|tell|make) (an?|any|some|another|more|me an?) (good |funny )?jokes?|(make me|i (want|need) (a|to)) laugh|(say |be )(something )?funny|something funny", "Why did the house blush? Someone complimented its assets.", "When is a door not a door? When it's ajar.", "Why do tall houses know so much? They have so many storeys.", "What's a landowner's favourite ending? A plot twist.", "I like partition walls. They know where to draw the line.", "Why is my lantern the clever one? It's the brightest of us all.") with { Then = ["Tell me another joke"], Next = [Acquired] },
         Chat("(tell |sing |read |write )?(me )?(a|another|some) (bedtime )?(story|poem|haiku|riddle)|(do you )?know (a|any) (story|stories|poems?|riddles?)", "Once there was a small plot nobody wanted. Then somebody built a home on it, and now everybody does. The end."),
         Chat("((can|do|will|would) you |do a |do |let us |lets |please )*(dance|a dance|dancing)( for me| with me| for us| again)?", "With pleasure!", "Again? Gladly!") with { Mood = ChatMood.Dance },
         Chat("((can|do|will|would) you |let us |lets |please )*(sing|sing something|sing (me )?a song|a song)( for me| to me| again)?", "I'd rather not. The neighbours still talk about the last time."),
