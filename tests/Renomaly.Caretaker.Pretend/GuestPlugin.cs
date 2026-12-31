@@ -173,7 +173,7 @@ public sealed class GuestPlugin : IDalamudPlugin, ICaretakerHost, ICaretakerSett
         return new("Something went wrong in the pretend plugin.") { Unsure = true };
     }
 
-    public CaretakerReply Explain(string? tip, string? key) => new($"The pretend plugin explains: {Speech.Plain(tip ?? key ?? "nothing")}.") { Looks = false };
+    public CaretakerReply Explain(string? tip, string? key) => new($"The pretend plugin explains: {Speech.Plain((tip ?? key ?? "nothing").TrimEnd('.'))}.") { Looks = false };
 
     public void Forget()
     {
