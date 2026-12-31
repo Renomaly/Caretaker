@@ -5,5 +5,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Renomaly.Caretaker.Core.Tests/Renomaly.Caretaker.Core.Tests.csproj" />
+    <Project Path="tests/Renomaly.Caretaker.Tests/Renomaly.Caretaker.Tests.csproj" />
+    <Project Path="tests/Renomaly.Caretaker.Pretend/CaretakerGuest.csproj" />
   </Folder>
 </Solution>

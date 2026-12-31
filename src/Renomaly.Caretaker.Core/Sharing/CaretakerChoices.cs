@@ -1,0 +1,76 @@
+using System.Numerics;
+using System.Text.Json.Nodes;
+
+namespace Renomaly.Caretaker;
+
+/// <summary>
+/// What the player chose for Caretaker. Every plugin keeps a copy, so that one alone has it too, and what was changed last
+/// counts for all of them.
+/// </summary>
+public sealed record CaretakerChoices
+{
+    /// <summary>Gets a value indicating whether he's shown.</summary>
+    public bool Shown { get; init; } = true;
+
+    /// <summary>Gets a value indicating whether he brings reminders himself.</summary>
+    public bool Brings { get; init; }
+
+    /// <summary>Gets a value indicating whether he dresses up for the game's yearly events.</summary>
+    public bool Outfits { get; init; } = true;
+
+    /// <summary>Gets how large he is, in percent.</summary>
+    public int Size { get; init; } = 100;
+
+    /// <summary>Gets a value indicating whether he stands there without his field for questions.</summary>
+    public bool Quiet { get; init; }
+
+    /// <summary>Gets where the player put his feet, or null for beside the window.</summary>
+    public Vector2? At { get; init; }
+
+    /// <summary>Gets a value indicating whether he has told the player who he is. Once is enough for all plugins.</summary>
+    public bool Met { get; init; }
+
+    /// <summary>Gets when the player last changed one of them, in milliseconds since 1970, or 0 for never.</summary>
+    public long ChangedAt { get; init; }
+
+    /// <summary>Gets a value indicating whether the player changed something before there was a time to note.</summary>
+    public bool IsChosen => this with { Met = false, ChangedAt = 0 } != new CaretakerChoices();
+
+    /// <summary>Gets what counts when two plugins have different ones.</summary>
+    /// <param name="mine">What this plugin has.</param>
+    /// <param name="theirs">What the other one has.</param>
+    public static CaretakerChoices Newest(CaretakerChoices mine, CaretakerChoices theirs)
+    {
+        ArgumentNullException.ThrowIfNull(mine);
+        ArgumentNullException.ThrowIfNull(theirs);
+        return (theirs.ChangedAt > mine.ChangedAt ? theirs : mine) with { Met = mine.Met || theirs.Met };
+    }
+
+    /// <summary>Gets the same, changed now. Also with a clock that was put back it's later than what was there.</summary>
+    /// <param name="now">What time it is.</param>
+    /// <param name="before">When something was changed before.</param>
+    public CaretakerChoices Changed(DateTimeOffset now, long before) => this with { ChangedAt = Math.Max(now.ToUnixTimeMilliseconds(), before + 1) };
+
+    internal JsonObject Write() => new JsonObject
+    {
+        ["shown"] = Shown,
+        ["brings"] = Brings,
+        ["outfits"] = Outfits,
+        ["size"] = Size,
+        ["quiet"] = Quiet,
+        ["met"] = Met,
+        ["changed"] = ChangedAt,
+    }.With("at", Parcel.Of(At));
+
+    internal static CaretakerChoices Read(JsonObject from) => new()
+    {
+        Shown = from.Is("shown", true),
+        Brings = from.Is("brings"),
+        Outfits = from.Is("outfits", true),
+        Size = Math.Clamp(from.Whole("size", 100), CaretakerPlace.Smallest, CaretakerPlace.Largest),
+        Quiet = from.Is("quiet"),
+        Met = from.Is("met"),
+        At = from.Point("at"),
+        ChangedAt = from.Long("changed"),
+    };
+}

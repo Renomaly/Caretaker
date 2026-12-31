@@ -31,6 +31,13 @@ public interface ICaretakerHost
     ICaretakerTests? Tests { get; }
 
 #endif
+    /// <summary>
+    /// Says whether a question is one for this plugin. Asked only while another plugin with Caretaker runs too. It looks at
+    /// nothing but the words and changes nothing, because another plugin may answer.
+    /// </summary>
+    /// <param name="words">The question, as the player wrote it.</param>
+    CaretakerClaim Claim(string words);
+
     /// <summary>Answers a question.</summary>
     /// <param name="words">The question, as the player wrote it.</param>
     CaretakerReply To(string words);
@@ -60,17 +67,17 @@ public interface ICaretakerHost
     void ForgetNews();
 }
 
-/// <summary>What the player chose for Caretaker. The plugin keeps it.</summary>
+/// <summary>What the player chose for Caretaker. The plugin keeps it, and gets what was changed in another one.</summary>
 public interface ICaretakerSettings
 {
-    /// <summary>Gets a value indicating whether he's shown. Without him only the bubble with the field for questions comes.</summary>
-    bool Shown { get; }
+    /// <summary>Gets or sets a value indicating whether he's shown. Without him only the bubble with the field for questions comes.</summary>
+    bool Shown { get; set; }
 
-    /// <summary>Gets a value indicating whether he brings reminders himself, in place of the pop-ups.</summary>
-    bool Brings { get; }
+    /// <summary>Gets or sets a value indicating whether he brings reminders himself, in place of the pop-ups.</summary>
+    bool Brings { get; set; }
 
-    /// <summary>Gets a value indicating whether he dresses up while one of the game's yearly events runs.</summary>
-    bool Outfits { get; }
+    /// <summary>Gets or sets a value indicating whether he dresses up while one of the game's yearly events runs.</summary>
+    bool Outfits { get; set; }
 
     /// <summary>Gets or sets how large he is, in percent of how he comes.</summary>
     int Size { get; set; }
@@ -83,6 +90,9 @@ public interface ICaretakerSettings
 
     /// <summary>Gets or sets where the player put his feet on the screen, or null for beside the window.</summary>
     Vector2? At { get; set; }
+
+    /// <summary>Gets or sets when one of these was last changed, in milliseconds since 1970. Only the shared code sets it.</summary>
+    long ChangedAt { get; set; }
 
     /// <summary>Keeps what was changed.</summary>
     void Save();
