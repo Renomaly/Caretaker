@@ -1,0 +1,104 @@
+using System.Text.RegularExpressions;
+
+namespace Renomaly.Caretaker;
+
+/// <summary>
+/// Small talk over several turns: what he said last, so "yes" and "why not?" mean something, and whether he may still ask
+/// the player something. It's gone once he goes home. "Causal conversations with users" (Renomaly, 2026-12-31).
+/// </summary>
+public sealed partial class Conversation
+{
+    // He's no interviewer.
+    private const int MostAsked = 2;
+
+    // How often he has said each line, so a second joke is another one.
+    private readonly Dictionary<ChatLine, int> said = [];
+    private ChatLine? last;
+    private string lastWords = string.Empty;
+    private int askedBack;
+    private bool listening;
+
+    /// <summary>Gets a value indicating whether his last words were small talk.</summary>
+    public bool Chatting => last is not null;
+
+    /// <summary>Finds what he says to words that go on from what he said last: "Yes please", "Why not?".</summary>
+    /// <param name="text">What the player wrote.</param>
+    /// <returns>The line, or null when it's a question or a remark like any other.</returns>
+    public ChatLine? GoesOn(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        if (last is not { Next.Count: > 0 } before)
+        {
+            return null;
+        }
+
+        var words = AskWords.Of(text, new HashSet<string>());
+        return Danger(words) ? null : Chatter.Of(words, [.. before.Next.Where(n => n.Only is null || n.Only == lastWords)]);
+    }
+
+    /// <summary>
+    /// Finds what he says to a remark that nothing else has an answer to, when he had asked about the player. Ask this only
+    /// once the plugin can't read it either. A question isn't a remark, so that one is null.
+    /// </summary>
+    /// <param name="text">What the player wrote.</param>
+    public ChatLine? Hears(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        if (!listening)
+        {
+            return null;
+        }
+
+        var words = AskWords.Of(text, new HashSet<string>());
+        var plain = words.Typed;
+        return Danger(words) ? ChatLines.Serious
+            : Sad().IsMatch(plain) ? ChatLines.Sorry
+            : text.TrimEnd().EndsWith('?') || Asks().IsMatch(plain) ? null
+            : ChatLines.OverMyRoof;
+    }
+
+    /// <summary>Says a line: its next answer in turn, or a question of his own while he may ask one.</summary>
+    /// <param name="line">The line that fits what the player wrote.</param>
+    /// <param name="snow">Whether there's snow on his roof.</param>
+    /// <returns>The line that he says, whose mood and choices count, and its words.</returns>
+    public (ChatLine Line, string Says) Say(ChatLine line, bool snow = true)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        listening = line.Back is not null && askedBack < MostAsked;
+        if (listening)
+        {
+            askedBack++;
+            line = line.Back!;
+        }
+
+        var before = said.GetValueOrDefault(line);
+        said[line] = before + 1;
+        last = line;
+        lastWords = line.Snowless is { } bare && !snow ? bare : line.Says[before % line.Says.Length];
+        return (line, lastWords);
+    }
+
+    /// <summary>The player spoke of something else, so "yes" no longer means what he said before.</summary>
+    public void Leaves()
+    {
+        last = null;
+        lastWords = string.Empty;
+        listening = false;
+    }
+
+    /// <summary>Forgets the chat, once he has gone home. Which joke comes next he still knows.</summary>
+    public void Forget()
+    {
+        Leaves();
+        askedBack = 0;
+    }
+
+    private static bool Danger(AskWords words) => Chatter.Of(words, [ChatLines.Serious]) is not null;
+
+    // Nobody who writes one of these gets a joke for an answer.
+    [GeneratedRegex(@"\b(died|dead|dying|death|funeral|passed away|lost my (mum|mom|mother|dad|father|parents?|brother|sister|son|daughter|baby|wife|husband|partner|friend|cat|dog|pet|job|home)|hospital|cancer|sick|ill|divorced?|broke up|breaking up|dumped|fired|laid off|sad|cry|crying|cried|grief|grieving|depress(ed|ing|ion)|lonely|alone|anxious|anxiety|panic|hurts?|hurting|scared|afraid|hopeless|worthless|heartbroken|miserable|awful|terrible|horrible|worst|(?<!not (so |that |too )?)bad|hate)\b", RegexOptions.CultureInvariant)]
+    private static partial Regex Sad();
+
+    [GeneratedRegex(@"^(?:(?:and|but|so|ok|okay|well|hey|please|caretaker) )*(?:what|when|where|which|who|whose|why|how|can|could|do|does|did|is|are|am|will|would|should|shall|may|show|open|find|tell|give|take|add|remind|watch|help)\b", RegexOptions.CultureInvariant)]
+    private static partial Regex Asks();
+}

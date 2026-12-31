@@ -52,6 +52,18 @@ public sealed record ChatLine(ChatKind Kind, string Asks, params string[] Says)
     /// <summary>Gets a value indicating whether it's about gardens, which not every build has.</summary>
     public bool Garden { get; init; }
 
+    /// <summary>Gets what the player may say to it. These only count right after it, so "yes" means something else each time.</summary>
+    public IReadOnlyList<ChatLine> Next { get; init; } = [];
+
+    /// <summary>Gets the one answer of <see cref="Says"/> before this that it goes on from, or null when any will do.</summary>
+    public string? Only { get; init; }
+
+    /// <summary>Gets what he says in its place while he may still ask the player something in this chat, or null.</summary>
+    public ChatLine? Back { get; init; }
+
+    /// <summary>Gets a value indicating whether it comes before everything else, because somebody may be in danger.</summary>
+    public bool Serious { get; init; }
+
     internal Regex Whole { get; } = new($"^({Asks})$", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture);
 }
 
@@ -96,22 +108,27 @@ public static partial class Chatter
             return null;
         }
 
+        return Of(words, ChatLines.All);
+    }
+
+    /// <summary>Finds the line among some that fits.</summary>
+    /// <param name="words">What the player wrote.</param>
+    /// <param name="lines">What to choose from.</param>
+    internal static ChatLine? Of(AskWords words, IReadOnlyList<ChatLine> lines) =>
+        lines.Count == 0 ? null : Forms(words).Select(f => lines.FirstOrDefault(l => l.Whole.IsMatch(f))).FirstOrDefault(l => l is not null);
+
+    private static IEnumerable<string> Forms(AskWords words)
+    {
         // As it was typed first: "I hate you" isn't "I have you" with a typing mistake.
         foreach (var text in words.Typed == words.Text ? [words.Typed] : new[] { words.Typed, words.Text })
         {
             // Then without what stands around it: "Hey Caretaker, can you tell me your name please?"
             var whole = Written.Aggregate(text, (t, w) => w.Of.Replace(t, w.Is));
             var start = Before().Replace(whole, string.Empty);
-            foreach (var bare in new[] { whole, start, After().Replace(start, string.Empty) })
-            {
-                if (ChatLines.All.FirstOrDefault(l => l.Whole.IsMatch(bare)) is { } line)
-                {
-                    return line;
-                }
-            }
+            yield return whole;
+            yield return start;
+            yield return After().Replace(start, string.Empty);
         }
-
-        return null;
     }
 
     private static readonly (Regex Of, string Is)[] Written =

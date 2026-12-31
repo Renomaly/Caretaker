@@ -86,7 +86,7 @@ public class ChatterTests
     [Fact]
     public void Its_lines_are_short_and_fit_every_build()
     {
-        foreach (var line in ChatLines.All)
+        foreach (var line in ChatLines.All.SelectMany(Whole))
         {
             Assert.NotEmpty(line.Says);
             foreach (var says in line.Says)
@@ -98,4 +98,6 @@ public class ChatterTests
             }
         }
     }
+
+    private static IEnumerable<ChatLine> Whole(ChatLine line) => [line, .. line.Next.SelectMany(Whole), .. line.Back is { } back ? Whole(back) : []];
 }
