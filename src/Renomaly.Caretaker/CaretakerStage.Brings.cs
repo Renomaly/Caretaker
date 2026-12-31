@@ -27,25 +27,29 @@ public sealed partial class CaretakerStage
     /// <summary>Gets a value indicating whether it has said all of it, and the player doesn't point at it: then its time runs.</summary>
     public bool Heard => phase == Phase.Here && Said && !attended && !carried;
 
-    /// <summary>Gets what it covers of the screen, or null while it's away. The other pop-ups stay clear of that.</summary>
+    /// <summary>
+    /// Gets what it covers of the screen, or null while it's away. The pop-ups stay clear of that, also when the player called
+    /// it (DalamudQA, 2026-12-31: a reminder came up under Caretaker, partly hidden).
+    /// </summary>
     public (Vector2 From, Vector2 To)? Covers
     {
         get
         {
-            if (!Brings && !(meets && phase == Phase.Here))
+            if (!Brings && phase != Phase.Here)
             {
                 return null;
             }
 
-            var (from, to) = place.Body(Scale);
-            if (bubbleTall > 0)
+            var (corner, side) = Unseen ? place.Alone(Scale) : place.Bubble(Scale);
+            var size = new Vector2(CaretakerPlace.BubbleWide * Scale, bubbleTall);
+            var paper = (From: corner - (size * side), To: corner + (size * (Vector2.One - side)));
+            if (Unseen)
             {
-                var (corner, side) = place.Bubble(Scale);
-                var size = new Vector2(CaretakerPlace.BubbleWide * Scale, bubbleTall);
-                (from, to) = (Vector2.Min(from, corner - (size * side)), Vector2.Max(to, corner + (size * (Vector2.One - side))));
+                return bubbleTall > 0 ? paper : null;
             }
 
-            return (from, to);
+            var (from, to) = place.Body(Scale);
+            return bubbleTall > 0 ? (Vector2.Min(from, paper.From), Vector2.Max(to, paper.To)) : (from, to);
         }
     }
 
@@ -110,6 +114,6 @@ public sealed partial class CaretakerStage
     private void Attend()
     {
         var mouse = ImGui.GetMousePos();
-        attended = Covers is var (from, to) && mouse.X >= from.X && mouse.Y >= from.Y && mouse.X <= to.X && mouse.Y <= to.Y;
+        attended = (Brings || (meets && phase == Phase.Here)) && Covers is var (from, to) && mouse.X >= from.X && mouse.Y >= from.Y && mouse.X <= to.X && mouse.Y <= to.Y;
     }
 }
