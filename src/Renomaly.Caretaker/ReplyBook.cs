@@ -95,6 +95,10 @@ internal sealed class ReplyBook
         }
     }
 
+    /// <summary>Gets an answer that was written down, or null when it's too long ago.</summary>
+    /// <param name="id">Which one.</param>
+    public CaretakerReply? Of(int id) => kept.GetValueOrDefault(id);
+
     /// <summary>Forgets every answer.</summary>
     public void Clear() => kept.Clear();
 
@@ -113,6 +117,7 @@ internal sealed class ReplyBook
         return new CaretakerReply(new Speech(text, [.. from.Parts("marks").Select(m => new SpeechMark(m.Whole("start"), m.Whole("length"), Keys(m))).Where(m => m.Start >= 0 && m.Length >= 0 && m.Start <= text.Length - m.Length)]))
         {
             From = plugin,
+            Number = id,
             Looks = from.Is("looks", true),
             Unsure = from.Is("unsure"),
             Glad = from.Is("glad"),

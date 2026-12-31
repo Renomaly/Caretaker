@@ -97,6 +97,13 @@ public sealed partial class CaretakerShare : IDisposable
     /// <summary>Gets what he says now, for DalamudQA and tests.</summary>
     public CaretakerReply? Reply => figure.Reply;
 
+    /// <summary>
+    /// Whether he's out and still says this, whichever plugin shows him. For an answer of this plugin's that's over by itself,
+    /// such as one about a trip.
+    /// </summary>
+    /// <param name="reply">The answer, as this plugin gave it.</param>
+    public bool Says(CaretakerReply reply) => reply is not null && ReferenceEquals(Shows ? figure.IsOut ? figure.Reply : null : book.Of(State.Says), reply);
+
     /// <summary>Gets what he wears now.</summary>
     public CaretakerSeason Wears => Shows ? figure.Wears : State.Wears;
 
