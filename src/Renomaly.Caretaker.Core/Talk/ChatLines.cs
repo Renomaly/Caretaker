@@ -6,6 +6,13 @@ namespace Renomaly.Caretaker;
 /// </summary>
 public static class ChatLines
 {
+    // These two stand before the list, which has them in it.
+    /// <summary>Gets the line where he wishes for a corner of his own. Once he has one, <see cref="Memory"/> answers instead.</summary>
+    internal static ChatLine Ambition { get; } = Chat("what is your (greatest |biggest )?(ambition|wish|goal|dream)( in life)?|what do you (want|wish for)( most)?( for (christmas|starlight|your birthday))?", "A little corner of my own in your home. Nothing extravagant.");
+
+    /// <summary>Gets the other line where he asks for one.</summary>
+    internal static ChatLine Missing { get; } = Chat("what is missing (from|in) (my|this|the) (house|home|room|apartment)|what does (my|this) (house|home|room|apartment) (need|lack)", "A little corner for me, perhaps? Nothing extravagant.") with { Then = ["What do I still need to buy?"] };
+
     /// <summary>Gets all of them.</summary>
     public static IReadOnlyList<ChatLine> All { get; } =
     [
@@ -132,7 +139,7 @@ public static class ChatLines
 
     private static ChatLine[] Friends() =>
     [
-        Chat("(can|may) i (pet|pat|stroke|boop|poke|touch|cuddle) (you|caretaker)( please)?|(head )?(pet|pat|boop|pets|pats|headpats?)( you| caretaker| pat)*", "Finally. Someone understands my needs.", "Mind the roof… oh. That's rather nice."),
+        Chat("(can|may) i (pet|pat|stroke|boop|poke|touch|cuddle) (you|caretaker)( please)?|(head )?(pet|pat|boop|pets|pats|headpats?)( you| caretaker| pat)*", "Finally. Someone understands my needs.", "Mind the roof… oh. That's rather nice.") with { Mood = ChatMood.Pat },
         Chat("(can|may) i (hug|have a hug|get a hug|give you a hug)( you| caretaker)?|(hug|hugs)( you| me| caretaker)*|((can you |please )?(give me|i need|i want) )a (big )?hug", "Just a moment. Let me put down my lantern."),
         Chat("i (really |still )?(love|adore) (you|caretaker)( so much| too| lots)?|love (you|u)( caretaker)?|(you are|caretaker is) (my love|the love of my life)", "I'm going to remember this when you make me carry 300 furnishings.", "Oh! My windows have gone all warm."),
         Chat("do you (really |still |even )?(love|like|care about) (me|us)( too| back)?", "I'd keep the lights on for you in any weather."),
@@ -142,7 +149,7 @@ public static class ChatLines
         Chat("(can|could|shall|should|will) we be best friends|(are we|you are|are you|be|will you be) (my )?best friends?|best friends( forever)?", "I've drawn up the paperwork already."),
         Chat("(are we|can we be|we are|lets be|let us be|could we be) friends( now)?|(are you|will you be|be|you are|do you want to be) my friend( now)?", "I should certainly hope so. I've already made you a spare key."),
         Chat("(can|may|could) i take you (home|with me)( with me)?|(do you want to|will you) come home with me|come home with me", "Oh, I thought we were already going together."),
-        Chat("you are doing (a )?(so |very |really )?(good|great|well|amazing|excellent|fantastic|wonderful)( job| work)?|(very )?(good|great|nice|excellent|amazing) (job|work)|well done|you did (well|great|a (good|great) job)", "Really? Oh! I'll just… straighten my scarf a little."),
+        Chat("you are doing (a )?(so |very |really )?(good|great|well|amazing|excellent|fantastic|wonderful)( job| work)?|(very )?(good|great|nice|excellent|amazing) (job|work)|well done|you did (well|great|a (good|great) job)", "Really? Oh! I'll just… straighten my scarf a little.") with { Mood = ChatMood.Scarf },
         Chat("who (takes care|looks after|cares|is taking care|is looking)( of| after| for)?( you| the caretaker)", "Well, I was rather hoping you might."),
         Chat("(you are |are you |who is )?(a |such a |my |the )?good (boy|girl|house|caretaker|little house)", "Ahem. Yes. Well. I shall put that on my résumé."),
         Chat("(can|may|could) i (adopt|keep|have) you|will you live with me", "Do you have a sunny windowsill and room for one small lantern?"),
@@ -224,7 +231,7 @@ public static class ChatLines
         Chat("what is your (decorating |decor |interior |house |building )?style|what style (do you like|are you)", "Cosy, warm and structurally sound."),
         Chat("i (need|want|have run out of|am out of|ran out of) (more )?(furniture |furnishing |item |housing )?slots|(we|there) (need|are not) (more|enough) (furniture |item |housing )?slots|(why|is) (are )?(there )?(not )?(more|enough) (furniture |item |housing )?slots", "I've submitted a request to the laws of physics."),
         Chat("(can|could|may) i (put|place|float|stick|clip) (this|it|that|something) (in|into|through|on|under|inside) the (ceiling|wall|floor|roof)", "I'd prefer you didn't ask me how I feel about structural integrity."),
-        Chat("what is missing (from|in) (my|this|the) (house|home|room|apartment)|what does (my|this) (house|home|room|apartment) (need|lack)", "A little corner for me, perhaps? Nothing extravagant.") with { Then = ["What do I still need to buy?"] },
+        Missing,
         Chat("i (have |am )?(finally |just )?(finished|done)( with)? (decorating|my (house|home|room|project|design))|(my|the) (house|home|room) is (finally )?(done|finished|complete|ready)", "Then we simply must stand at the entrance and admire it for an unreasonable amount of time.") with { Mood = ChatMood.Dance },
     ];
 
@@ -268,7 +275,7 @@ public static class ChatLines
         Chat("(i )?(just )?(want|wanted|would like|came|am here) to (just )?(chat|talk)( to you| with you)?( a (bit|little)| for a (bit|while))?|(lets|can we|could we|shall we) (just )?(chat|talk)( a (bit|little)| for a (bit|while))?|(chat|talk) (to|with) me|(just )?(chat|chatting|small talk)", "Then pull up a chair. I believe we have several.") with { Then = ["How are you?", "Tell me a joke", "What's in your attic?"] },
         Chat("what is your (greatest |biggest |secret )*weakness|do you have (a|any) weakness(es)?", "Head pats. You didn't hear that from me."),
         Chat("what is your (most treasured|most precious|favou?rite) (possession|belonging|thing to wear)|what do you treasure( most)?", "My scarf. It has been with me through every draught."),
-        Chat("what is your (greatest |biggest )?(ambition|wish|goal|dream)( in life)?|what do you (want|wish for)( most)?( for (christmas|starlight|your birthday))?", "A little corner of my own in your home. Nothing extravagant."),
+        Ambition,
         Chat("do you have a (lucky|good luck) charm|are you (lucky|superstitious)", "My star. I polish it before every draw."),
         Chat("(who|what) is your (greatest |biggest |worst )?(enemy|nemesis)|do you have (an enemy|enemies)", "A neglected garden. We don't speak of the weeds.") with { Garden = true },
         Who("are you (a )?(real|human|alive|person|real person|living|npc|real human)( person| or .*)?", "I'm a little helper inside EstateKeeper, not a person. I work on this computer alone, without an online AI.") with { Mood = ChatMood.Plain, Then = ["What can you do?"] },

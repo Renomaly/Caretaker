@@ -95,9 +95,12 @@ public sealed partial class CaretakerStage
     private CaretakerAct? Feels(CaretakerReply now) => now.Mood switch
     {
         null => null,
+        CaretakerAct.Pat or CaretakerAct.Scarf when !Look.Moving => null,
         { } mood when !Look.Moving => mood,
         CaretakerAct.Dance when speaking < CaretakerMotion.DanceSeconds => CaretakerAct.Dance,
         CaretakerAct.TipRoof when speaking - now.Says.Seconds is > -LastWords and < CaretakerMotion.TipSeconds - LastWords => CaretakerAct.TipRoof,
+        CaretakerAct.Pat when speaking < now.Says.Seconds + 2.5f => CaretakerAct.Pat,
+        CaretakerAct.Scarf when speaking < now.Says.Seconds + 1.5f => CaretakerAct.Scarf,
         CaretakerAct.Comfort when speaking < now.Says.Seconds + 2 => CaretakerAct.Comfort,
         _ => null,
     };
