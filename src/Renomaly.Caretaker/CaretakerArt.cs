@@ -104,6 +104,9 @@ internal sealed class CaretakerArt(ITextureProvider textures, IPluginLog log) : 
             *index++ = (ushort)(first + corner);
         }
 
+        // ImGui checks at the end of the frame that these moved along with what was written.
+        draw.VtxWritePtr = point;
+        draw.IdxWritePtr = index;
         draw.VtxCurrentIdx += (uint)corners.Length;
         draw.PopTextureID();
     }
