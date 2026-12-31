@@ -153,6 +153,22 @@ public class CaretakerSkitsTests
         }
     }
 
+    [Fact]
+    public void He_waves_once_when_the_player_is_back()
+    {
+        CaretakerPastime pastime = new();
+        pastime.Next(false, false, Frame);
+        pastime.Wave();
+        pastime.Next(false, false, Frame);
+        Assert.Equal(CaretakerAct.Wave, pastime.Act);
+        for (var i = 0; i < 60 * 4; i++)
+        {
+            pastime.Next(false, false, Frame);
+        }
+
+        Assert.Null(pastime.Act);
+    }
+
     [Theory]
     [InlineData(40f, 14f, true)]
     [InlineData(40f, 3f, false)]

@@ -21,6 +21,7 @@ public sealed partial class CaretakerStage
     private readonly CaretakerPastime pastime = new();
     private readonly CaretakerShake shake = new();
     private int wakings;
+    private bool wasAway;
 
     // Whether the pointer was on him or his bubble in the last picture, and whether it was on him.
     private bool pointedAt;
@@ -46,6 +47,8 @@ public sealed partial class CaretakerStage
     {
         var (pointed, him) = (pointedAt, onHim);
         (pointedAt, onHim) = (false, false);
+        var back = wasAway && !host.Away;
+        wasAway = host.Away;
         if (phase != Phase.Here || carried || flight is not null || Unseen)
         {
             rest.Reset();
@@ -62,6 +65,12 @@ public sealed partial class CaretakerStage
 
         // A reminder and a question need him, and so does an answer until it's said. Without moving pictures he stays awake.
         var busy = typing || errand is not null || looking is not null || (reply is not null && !Said) || !Look.Moving;
+        if (back)
+        {
+            // He wakes for that without a start.
+            rest.Reset();
+        }
+
         if (rest.Next(busy || pointed, TimeOnly.FromDateTime(DateTime.Now), seconds) && him && !busy)
         {
             Mutter(Woken[wakings++ % Woken.Length]);
@@ -69,6 +78,10 @@ public sealed partial class CaretakerStage
 
         // Late at night he dozes off in place of them.
         pastime.Next(busy || pats.Going || rest.Dozes || question.Length > 0 || settles && since < CaretakerMotion.SettleSeconds, reply is { Looks: true }, seconds);
+        if (back && !busy && !pats.Going)
+        {
+            pastime.Wave();
+        }
 
         var pointer = him && !ImGui.IsMouseDown(ImGuiMouseButton.Left) ? (ImGui.GetMousePos() - place.Feet) / (CaretakerPlace.Unit * Own) : (Vector2?)null;
         if (pats.Follow(pointer is { } at ? at with { Y = -at.Y } : null, seconds) is { } remark)

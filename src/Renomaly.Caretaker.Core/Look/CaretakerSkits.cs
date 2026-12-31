@@ -28,6 +28,7 @@ public static partial class CaretakerSkits
         [CaretakerAct.Star] = Star(),
         [CaretakerAct.Water] = Water(),
         [CaretakerAct.Sold] = Sold(),
+        [CaretakerAct.Wave] = Wave(),
     };
 
     // A class strikes its job's pose.
@@ -357,6 +358,24 @@ public static partial class CaretakerSkits
                     }
                 return new CaretakerProps(can.Part(), Ground: g.Part(Sized(s) * Moved(-5.0f * (1 - s), 0, 0)));
             }
+        );
+    }
+
+    // His hand goes up with a small hop, and he waves four times.
+    private static CaretakerSkit Wave()
+    {
+        var up = Rest with { ElbowL = At(-3.05f, -0.7f, 3.6f), Smile = 1.5f, Wide = 1.1f, Light = 1.8f, Turn = -4 };
+        return new(2.9f, t =>
+            t < 0.12f ? Rest with { Stretch = 0.93f, Open = 1.1f }
+            : t < 2.45f
+                ? up with
+                {
+                    HandL = At(-4.3f + Sin((t - 0.4f) * 13) * 0.7f, -1.4f, 5.4f - MathF.Abs(Sin((t - 0.4f) * 13)) * 0.25f),
+                    Tilt = -6 + Sin((t - 0.4f) * 6.5f) * 4,
+                    Up = t < 0.5f ? 0.45f * Sin((t - 0.12f) / 0.38f * MathF.PI) : 0,
+                    Happy = t > 0.7f,
+                }
+            : Rest with { Smile = 1.3f }
         );
     }
 

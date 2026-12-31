@@ -23,6 +23,9 @@ public interface ICaretakerHost
     /// <summary>Gets a value indicating whether the player is in a duty or in a fight, so he doesn't come by himself.</summary>
     bool Busy { get; }
 
+    /// <summary>Gets a value indicating whether the game shows the player as away from the keyboard. He waves when they're back.</summary>
+    bool Away => false;
+
     /// <summary>Gets a value indicating whether something has happened to the player that he hasn't spoken of yet.</summary>
     bool HasNews { get; }
 
