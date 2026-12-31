@@ -41,7 +41,6 @@ public sealed partial class CaretakerShare : IDisposable
     public CaretakerShare(ICaretakerHost host, ITextureProvider textures, IPluginLog log, ICaretakerWire? wire, Func<CaretakerCard, CaretakerCard>? poses = null)
         : this(host, h => new CaretakerStage(h, textures, log), wire, (error, words) => log.Error(error, words), poses)
     {
-        stage = (CaretakerStage)figure;
     }
 
     /// <summary>Initializes a new instance of the <see cref="CaretakerShare"/> class with a figure of its own, for tests.</summary>
@@ -68,6 +67,7 @@ public sealed partial class CaretakerShare : IDisposable
 
         circle = new CaretakerCircle(this.poses(new CaretakerCard(me, host.Name)));
         figure = makes(new Shared(this));
+        stage = figure as CaretakerStage;
         figure.Lantern.Elsewhere = FindElsewhere;
         if (wire is null)
         {
