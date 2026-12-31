@@ -16,6 +16,12 @@ public enum ChatMood
 
     /// <summary>With a hand on its heart.</summary>
     Comfort,
+
+    /// <summary>Leaning into a head pat.</summary>
+    Pat,
+
+    /// <summary>Straightening its scarf.</summary>
+    Scarf,
 }
 
 /// <summary>What kind of small talk it is. A plugin's own question reader can tell them apart by it.</summary>

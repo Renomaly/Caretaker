@@ -160,8 +160,8 @@ public sealed class CaretakerFigure(CaretakerModel model, CaretakerOutfit? outfi
         var holds = outfit is { Hand.Triangles.Length: > 0 };
         if (holds)
         {
-            // It puts that away to hold its roof, or its hand on its heart.
-            var there = Math.Min(1 - pose.Hold, Math.Clamp((-0.9f - pose.HandL.X) / 1.2f, 0, 1));
+            // It puts that away to hold its roof or its scarf, or its hand on its heart.
+            var there = Math.Min(1 - pose.Hold, Math.Clamp((-1.2f - pose.HandL.X) / 0.3f, 0, 1));
             Place(worn, there < 0.05f ? null : outfit!.Hand, Matrix4x4.CreateScale(there) * Matrix4x4.CreateTranslation(pose.HandL) * root);
             Layer(worn, CaretakerLayer.Base);
         }

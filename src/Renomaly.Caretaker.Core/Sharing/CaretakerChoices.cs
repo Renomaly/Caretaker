@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 namespace Renomaly.Caretaker;
 
 /// <summary>
-/// What the player chose for Caretaker. Every plugin keeps a copy, so that one alone has it too, and what was changed last
+/// What the player chose for Caretaker and told him. Every plugin keeps a copy, so that one alone has it too, and what was changed last
 /// counts for all of them.
 /// </summary>
 public sealed record CaretakerChoices
@@ -26,6 +26,15 @@ public sealed record CaretakerChoices
 
     /// <summary>Gets where the player put his feet, or null for beside the window.</summary>
     public Vector2? At { get; init; }
+
+    /// <summary>Gets where his own corner is, or null while he has none.</summary>
+    public Vector2? Corner { get; init; }
+
+    /// <summary>Gets what the player wants to be called, or null.</summary>
+    public string? CalledBy { get; init; }
+
+    /// <summary>Gets the player's favourite crop, or null.</summary>
+    public string? FavouriteCrop { get; init; }
 
     /// <summary>Gets a value indicating whether he has told the player who he is. Once is enough for all plugins.</summary>
     public bool Met { get; init; }
@@ -51,6 +60,9 @@ public sealed record CaretakerChoices
     /// <param name="before">When something was changed before.</param>
     public CaretakerChoices Changed(DateTimeOffset now, long before) => this with { ChangedAt = Math.Max(now.ToUnixTimeMilliseconds(), before + 1) };
 
+    /// <summary>Says nothing of what's in it, as what the player told him about themselves never belongs in a log.</summary>
+    public override string ToString() => nameof(CaretakerChoices);
+
     internal JsonObject Write() => new JsonObject
     {
         ["shown"] = Shown,
@@ -60,7 +72,7 @@ public sealed record CaretakerChoices
         ["quiet"] = Quiet,
         ["met"] = Met,
         ["changed"] = ChangedAt,
-    }.With("at", Parcel.Of(At));
+    }.With("at", Parcel.Of(At)).With("corner", Parcel.Of(Corner)).With("called", CalledBy).With("crop", FavouriteCrop);
 
     internal static CaretakerChoices Read(JsonObject from) => new()
     {
@@ -71,6 +83,9 @@ public sealed record CaretakerChoices
         Quiet = from.Is("quiet"),
         Met = from.Is("met"),
         At = from.Point("at"),
+        Corner = from.Point("corner"),
+        CalledBy = from.Words("called") is { Length: <= Memory.LongestName } name ? name : null,
+        FavouriteCrop = from.Words("crop"),
         ChangedAt = from.Long("changed"),
     };
 }

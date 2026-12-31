@@ -437,6 +437,9 @@ public sealed partial class CaretakerShare : IDisposable
         Size = host.Settings.Size,
         Quiet = host.Settings.Quiet,
         At = host.Settings.At,
+        Corner = host.Settings.Corner,
+        CalledBy = host.Settings.CalledBy,
+        FavouriteCrop = host.Settings.FavouriteCrop,
         Met = host.Settings.Met,
         ChangedAt = host.Settings.ChangedAt,
     };
@@ -474,6 +477,7 @@ public sealed partial class CaretakerShare : IDisposable
         var mine = host.Settings;
         (mine.Shown, mine.Brings, mine.Outfits, mine.Size) = (next.Shown, next.Brings, next.Outfits, next.Size);
         (mine.Quiet, mine.At, mine.Met, mine.ChangedAt) = (next.Quiet, next.At, next.Met, next.ChangedAt);
+        (mine.Corner, mine.CalledBy, mine.FavouriteCrop) = (next.Corner, next.CalledBy, next.FavouriteCrop);
         mine.Save();
         if (Shows && next.Shown != before.Shown)
         {

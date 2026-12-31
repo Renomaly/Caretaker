@@ -29,6 +29,12 @@ public sealed class GuestConfiguration : IPluginConfiguration
 
     public Vector2? At { get; set; }
 
+    public Vector2? Corner { get; set; }
+
+    public string? CalledBy { get; set; }
+
+    public string? FavouriteCrop { get; set; }
+
     public long ChangedAt { get; set; }
 }
 
@@ -107,6 +113,12 @@ public sealed class GuestPlugin : IDalamudPlugin, ICaretakerHost, ICaretakerSett
 
     public Vector2? At { get => configuration.At; set => configuration.At = value; }
 
+    public Vector2? Corner { get => configuration.Corner; set => configuration.Corner = value; }
+
+    public string? CalledBy { get => configuration.CalledBy; set => configuration.CalledBy = value; }
+
+    public string? FavouriteCrop { get => configuration.FavouriteCrop; set => configuration.FavouriteCrop = value; }
+
     public long ChangedAt { get => configuration.ChangedAt; set => configuration.ChangedAt = value; }
 
     public void Save() => pi.SavePluginConfig(configuration);
@@ -142,6 +154,12 @@ public sealed class GuestPlugin : IDalamudPlugin, ICaretakerHost, ICaretakerSett
         "maybe" => new("The pretend plugin says maybe.") { Looks = false },
         _ => new("The pretend plugin doesn't know that.") { Unsure = true },
     };
+
+    public void Interrupt()
+    {
+    }
+
+    public string? CropCalled(string name) => null;
 
     public CaretakerReply Greeting() => new("Hello from the pretend plugin! What would you like to know?")
     {

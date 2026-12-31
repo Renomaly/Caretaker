@@ -52,7 +52,7 @@ public sealed partial class CaretakerStage : ICaretakerFigure
     // What it's held over and for how long, and where it hops back from once it was dropped there.
     private CaretakerFind? over;
     private float overFor;
-    private (Vector2 From, float Time, CaretakerFind About)? flight;
+    private (Vector2 From, float Time, CaretakerFind? About)? flight;
 
     // How far the field for questions is there at the end of the bubble, from 0 to 1.
     private float rolled;
@@ -93,6 +93,7 @@ public sealed partial class CaretakerStage : ICaretakerFigure
         windows = [bubbleWindow, figureWindow];
         art = new CaretakerArt(textures, log);
         light = new CaretakerLight(host.Look);
+        memory = new Memory(host.Settings, host.CropCalled);
     }
 
     /// <summary>Gets a value indicating whether it's out of the window, or on its way.</summary>
@@ -161,6 +162,7 @@ public sealed partial class CaretakerStage : ICaretakerFigure
         phase = Phase.Out;
         (since, rolled, flight, settles) = (0, 0, null, false);
         (errand, visiting, alone, meets) = (null, false, false, false);
+        ComeToCorner();
         motion = new CaretakerMotion();
         question = string.Empty;
         focusField = true;
@@ -262,6 +264,7 @@ public sealed partial class CaretakerStage : ICaretakerFigure
         }
 
         Fly(seconds);
+        Rest(seconds);
         if (phase == Phase.Here && !carried && flight is null)
         {
             Speak(seconds);
@@ -313,7 +316,7 @@ public sealed partial class CaretakerStage : ICaretakerFigure
         }
         else if (!Cheer())
         {
-            Greet();
+            Greet(called: true);
         }
     }
 
@@ -369,8 +372,8 @@ public sealed partial class CaretakerStage : ICaretakerFigure
             return new CaretakerCue(CaretakerAct.Land);
         }
 
-        var act = typing ? CaretakerAct.Listen : Act();
-        return new CaretakerCue(act) { Pointer = Look.Moving ? Pointer() : null, Say = Look.Moving ? Mouth : 0, PageOnRight = place.PageOnRight };
+        var act = typing ? CaretakerAct.Listen : looking is null && Feeling is { } feels ? feels : Act();
+        return new CaretakerCue(act) { Pointer = Look.Moving ? Pointer() : null, Say = !Look.Moving ? 0 : Mouth > 0 ? Mouth : Mutters, PageOnRight = place.PageOnRight };
     }
 
     // Where the pointer is from its face. Its eyes look as far as they can when it's about a hand's width away.
@@ -526,6 +529,10 @@ public sealed partial class CaretakerStage : ICaretakerFigure
             else if (carried)
             {
                 DrawLifted(draw);
+            }
+            else if (stands)
+            {
+                DrawAside(draw);
             }
 
             draw.PopClipRect();

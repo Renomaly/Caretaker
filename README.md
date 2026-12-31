@@ -2,14 +2,14 @@
 
 Caretaker is a small 3D house with a lantern who answers questions inside Renomaly's Dalamud plugins. He works offline: there's no AI service, and nothing a player types is sent anywhere.
 
-This repository holds what every plugin shares: how he looks, moves and dresses, his small talk, and what he says about jobs. What he knows about a subject stays in the plugin it belongs to, such as housing in EstateKeeper.
+This repository holds what every plugin shares: how he looks, moves and dresses, his small talk, what he says about jobs, and what he remembers about the player. What he knows about a subject stays in the plugin it belongs to, such as housing in EstateKeeper.
 
 | Folder | What's in it |
 | --- | --- |
 | `src/Renomaly.Caretaker.Core/Look` | The 3D model, poses, movement, outfits, sparks, and where he stands on the screen |
-| `src/Renomaly.Caretaker.Core/Talk` | Small talk, job lines, how he speaks, and matching a question to a known one |
+| `src/Renomaly.Caretaker.Core/Talk` | Small talk, job lines, what the player told him about themselves, how he speaks, and matching a question to a known one |
 | `src/Renomaly.Caretaker.Core/Sharing` | One Caretaker for several plugins: who shows him, who answers, and what plugins tell each other |
-| `src/Renomaly.Caretaker` | Him in the game: the figure, his bubble, carrying, size, his introduction, the light on the page, and changing jobs |
+| `src/Renomaly.Caretaker` | Him in the game: the figure, his bubble, carrying, size, head pats, sleep, his own corner, his introduction, the light on the page, and changing jobs |
 | `assets` | The model, the picture on its surface, and eight seasonal outfits, built into the DLL |
 | `tests` | Tests for all of it |
 
@@ -39,6 +39,10 @@ dotnet test tests/Renomaly.Caretaker.Tests
 ```
 
 `CaretakerSays.txt` holds the answers Renomaly wrote. They are never reworded.
+
+## What he remembers
+
+What the player wants to be called and their favourite crop are kept by the plugin (`IMemoryKept`), on the player's computer only. A plugin must keep both out of its logs and bug reports.
 
 ## Licence
 

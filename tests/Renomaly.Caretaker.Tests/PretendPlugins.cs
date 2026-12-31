@@ -136,9 +136,18 @@ internal sealed class PretendPlugin : ICaretakerHost, ICaretakerSettings, ICaret
 
     public bool Quiet { get; set; }
 
-    Vector2? ICaretakerSettings.At { get => Put; set => Put = value; }
+    Vector2? IMemoryKept.At { get => Put; set => Put = value; }
 
     public Vector2? Put { get; set; }
+
+    public Vector2? Corner { get; set; }
+
+    public string? CalledBy { get; set; }
+
+    public string? FavouriteCrop { get; set; }
+
+    /// <summary>Gets or sets the one crop it knows.</summary>
+    public string? Crop { get; set; }
 
     public long ChangedAt { get; set; }
 
@@ -167,6 +176,10 @@ internal sealed class PretendPlugin : ICaretakerHost, ICaretakerSettings, ICaret
         Did.Add($"asked: {words}");
         return Knows.TryGetValue(words, out var known) ? known.Says() : new($"{Name} doesn't know.") { Unsure = true };
     }
+
+    public void Interrupt() => Did.Add("interrupted");
+
+    public string? CropCalled(string name) => Crop is { } crop && crop.Contains(name, StringComparison.OrdinalIgnoreCase) ? crop : null;
 
     public CaretakerReply Greeting() => new($"Hello from {Name}!");
 
@@ -218,6 +231,7 @@ internal sealed class PretendWire(PretendGame game, string me) : ICaretakerWire
 /// <summary>Does what the figure in the game does, but at once and without a picture.</summary>
 internal sealed class PretendFigure(ICaretakerHost host) : ICaretakerFigure
 {
+    private readonly Memory memory = new(host.Settings, host.CropCalled);
     private CaretakerReply? errand;
 
     /// <summary>Gets or sets a value indicating whether it fails when it's drawn.</summary>
@@ -299,7 +313,19 @@ internal sealed class PretendFigure(ICaretakerHost host) : ICaretakerFigure
     {
         Come();
         Light.Clear();
-        Say(Reply?.Hears?.Invoke(words) ?? host.To(words));
+        Say(Reply?.Hears?.Invoke(words) ?? Remember(memory.Hears(words)) ?? host.To(words));
+    }
+
+    private CaretakerReply? Remember(MemoryReply? heard)
+    {
+        if (heard is null)
+        {
+            return null;
+        }
+
+        host.Interrupt();
+        host.Settings.Save();
+        return new(heard.Says);
     }
 
     public void Tell(CaretakerReply next, string about = "")

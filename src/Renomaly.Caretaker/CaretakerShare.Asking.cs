@@ -116,6 +116,11 @@ public sealed partial class CaretakerShare
             case "forget":
                 host.Forget();
                 return [];
+            case "interrupt":
+                host.Interrupt();
+                return [];
+            case "crop":
+                return new JsonObject().With("crop", host.CropCalled(words));
             case "news":
                 if (!host.HasNews)
                 {

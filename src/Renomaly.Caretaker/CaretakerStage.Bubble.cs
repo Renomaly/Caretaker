@@ -48,7 +48,7 @@ public sealed partial class CaretakerStage
         }
 
         asked = words;
-        Say(host.To(words));
+        Say(Try(() => Remember(memory.Hears(words, !Unseen))) ?? host.To(words));
     }
 
     /// <summary>Has it say something by itself, such as the next step of the tour.</summary>
@@ -62,11 +62,12 @@ public sealed partial class CaretakerStage
         Say(next);
     }
 
-    private void Greet()
+    private void Greet(bool called = false)
     {
         if (reply is null)
         {
-            Say(host.Greeting());
+            var greeting = host.Greeting();
+            Say(called && memory.Welcome is { } welcome && Random.Shared.Next(3) == 0 ? greeting with { Says = Speech.Of(welcome) } : greeting);
             if (!Unseen)
             {
                 Met();
@@ -153,7 +154,7 @@ public sealed partial class CaretakerStage
     {
         if (reply is not { } now)
         {
-            return CaretakerAct.Wait;
+            return Resting;
         }
 
         if (looking is not null)
@@ -174,7 +175,7 @@ public sealed partial class CaretakerStage
 
         return after < Pause ? light.Shows ? CaretakerAct.Show : CaretakerAct.Talk
             : now.Glad && after < Pause + CaretakerMotion.TwirlSeconds + 1.2f ? CaretakerAct.Delight
-            : CaretakerAct.Wait;
+            : Resting;
     }
 
     private void DrawBubble()
@@ -214,6 +215,7 @@ public sealed partial class CaretakerStage
         if (open)
         {
             using var content = Look.PushContent();
+            pointedAt |= ImGui.IsWindowHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem);
             var draw = ImGui.GetWindowDrawList();
             var first = draw.VtxBuffer.Size;
             DrawPaper(draw, from, size);

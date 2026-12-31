@@ -71,6 +71,8 @@ public sealed partial class CaretakerStage
 #endif
         if (ImGui.IsItemHovered())
         {
+            (pointedAt, onHim) = (true, true);
+
             // No tooltip: it says by itself what can be done with it (Renomaly, 2026-12-29).
             ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
             Wheel();
@@ -155,7 +157,10 @@ public sealed partial class CaretakerStage
         {
             flight = null;
             since = 0;
-            Explain(hop.About);
+            if (hop.About is { } about)
+            {
+                Explain(about);
+            }
         }
     }
 
@@ -190,7 +195,7 @@ public sealed partial class CaretakerStage
         }
     }
 
-    // What happens when it's let go, beside its head, where nothing is held.
+    // What happens when it's let go, or what it says in passing, beside its head, where nothing is held.
     private void DrawDrop(ImDrawListPtr draw, string words)
     {
         var scale = Scale;

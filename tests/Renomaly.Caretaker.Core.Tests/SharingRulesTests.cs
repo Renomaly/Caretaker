@@ -21,6 +21,9 @@ public class SharingRulesTests
         Assert.Equal(keeps, OlderCaretaker.Runs([(name, loaded, Version.Parse(version))], Nobody, _ => paused));
 
     [Fact]
+    public void WhatHeWasToldNeverShowsInALog() => Assert.DoesNotContain("Captain", new CaretakerCard("Curio", "Curio") { Choices = new() { CalledBy = "Captain", FavouriteCrop = "Captain" } }.ToString(), StringComparison.Ordinal);
+
+    [Fact]
     public void AnEstateKeeperThatSharesHimIsNotOlder()
     {
         Assert.False(OlderCaretaker.Runs([("EstateKeeper", true, new Version(0, 1, 0, 1300))], new HashSet<string> { "EstateKeeper" }, _ => false));
@@ -41,7 +44,7 @@ public class SharingRulesTests
             News = true,
             Window = "Curio###main",
             SetUp = "Set-up###setup",
-            Choices = new CaretakerChoices { Shown = false, Brings = true, Outfits = false, Size = 130, Quiet = true, Met = true, At = new Vector2(12.5f, -3), ChangedAt = 1_798_675_200_123 },
+            Choices = new CaretakerChoices { Shown = false, Brings = true, Outfits = false, Size = 130, Quiet = true, Met = true, At = new Vector2(12.5f, -3), Corner = new Vector2(7, 8), CalledBy = "Captain", FavouriteCrop = "Old World Figs", ChangedAt = 1_798_675_200_123 },
         };
         Assert.Equal(card, CaretakerCard.Read(card.Write(), out var gone));
         Assert.False(gone);

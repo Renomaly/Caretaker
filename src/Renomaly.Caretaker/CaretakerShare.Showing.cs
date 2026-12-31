@@ -219,6 +219,19 @@ public sealed partial class CaretakerShare
 
         public CaretakerReply To(string words) => all.Answers(words);
 
+        public void Interrupt()
+        {
+            all.host.Interrupt();
+            foreach (var plugin in all.talked)
+            {
+                all.Request(plugin, "interrupt");
+            }
+        }
+
+        // Any plugin may be the one that knows crops.
+        public string? CropCalled(string name) => all.host.CropCalled(name)
+            ?? Others.Select(o => o.Id).ToList().Select(o => all.Request(o, "crop", ("words", name))?.Words("crop")).FirstOrDefault(c => c is not null);
+
         public CaretakerReply Greeting() => all.beside == all.me ? all.host.Greeting() : all.ReplyOf(all.beside, all.Request(all.beside, "greeting")) ?? all.host.Greeting();
 
         public CaretakerReply Failed(Exception error) => all.host.Failed(error);

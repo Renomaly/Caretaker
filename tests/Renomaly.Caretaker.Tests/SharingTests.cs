@@ -45,6 +45,36 @@ public class SharingTests
     }
 
     [Fact]
+    public void WhatHeWasToldAboutThePlayerCountsEverywhere()
+    {
+        var (curio, estate) = Two();
+        estate.Crop = "Old World Figs";
+        estate.Know("Any plots?", "Three.");
+        curio.Share.Toggle(Face);
+        Shower().Ask("Any plots?");
+        Shower().Ask("Call me Captain");
+        Assert.Contains("interrupted", curio.Did);
+        Assert.Contains("interrupted", estate.Did);
+
+        // Only EstateKeeper knows crops.
+        Shower().Ask("My favourite crop is figs");
+        Assert.Equal("Old World Figs? Excellent taste. I'll remember that.", Shower().Says);
+        curio.Corner = new(30, 40);
+        game.Seconds();
+        game.Seconds();
+        foreach (var plugin in new[] { curio, estate })
+        {
+            Assert.Equal(("Captain", "Old World Figs", new Vector2(30, 40)), (plugin.CalledBy, plugin.FavouriteCrop, plugin.Corner));
+        }
+
+        Shower().Ask("Forget everything about me");
+        game.Seconds();
+        game.Seconds();
+        Assert.All([curio, estate], p => Assert.True(p.CalledBy is null && p.FavouriteCrop is null && p.Corner is not null));
+        Assert.Empty(game.Troubles);
+    }
+
+    [Fact]
     public void OneAnswersForAll()
     {
         var (curio, estate) = Two();
