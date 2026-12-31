@@ -98,31 +98,41 @@ public class CaretakerSkitsTests
         Assert.InRange(motion.Since, 0, 0.04f);
     }
 
-    [Fact]
-    public void Left_alone_he_does_something_now_and_then()
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void Left_alone_he_does_something_now_and_then(int seed)
     {
-        CaretakerPastime pastime = new();
-        List<(CaretakerAct Act, float At)> did = [];
-        for (var i = 0; i < 60 * 330; i++)
-        {
-            var before = pastime.Act;
-            pastime.Next(false, false, Frame);
-            if (pastime.Act is { } act && act != before)
-            {
-                did.Add((act, i * Frame));
-            }
-        }
+        var did = Acts(new CaretakerPastime(new Random(seed)), 3 * 3600, _ => false);
+        Assert.InRange(did[0].At, CaretakerPastime.First.From, CaretakerPastime.First.To + 0.5f);
+        Assert.All(did.Zip(did.Skip(1)), two => Assert.InRange(two.Second.At - two.First.At, CaretakerPastime.Between.From - 0.5f, CaretakerPastime.Between.To + 0.5f));
 
-        Assert.Equal([CaretakerAct.Lantern, CaretakerAct.Peekaboo, CaretakerAct.Star, CaretakerAct.Sneeze], did.Select(d => d.Act));
-        Assert.Equal(CaretakerPastime.First, did[0].At, 0.1f);
-        Assert.All(did.Zip(did.Skip(1)), two => Assert.InRange(two.Second.At - two.First.At, CaretakerPastime.Between, CaretakerPastime.Between + 8));
+        // Now and then a rare one, and never the same one twice in a row.
+        var rare = did.Where(d => CaretakerPastime.Special.Contains(d.Act)).ToList();
+        Assert.InRange(rare[0].At, CaretakerPastime.Rare.From - 1, CaretakerPastime.Rare.To + 1);
+        Assert.All(rare.Zip(rare.Skip(1)), two => Assert.InRange(two.Second.At - two.First.At, CaretakerPastime.Rare.From - 1, CaretakerPastime.Rare.To + 1));
+        Assert.All(did.Zip(did.Skip(1)), two => Assert.NotEqual(two.First.Act, two.Second.Act));
+        Assert.Equal(CaretakerPastime.Usual.Concat(CaretakerPastime.Special).Order(), did.Select(d => d.Act).Distinct().Order());
+    }
+
+    [Fact]
+    public void Questions_dont_put_off_a_rare_one_for_ever()
+    {
+        // Somebody asks something every two minutes.
+        var did = Acts(new CaretakerPastime(new Random(5)), 3600, at => at % 120 < 5);
+        Assert.InRange(did.Count(d => CaretakerPastime.Special.Contains(d.Act)), 2, 6);
     }
 
     [Fact]
     public void He_stops_at_once_when_hes_needed_and_inspects_an_answer_once()
     {
         CaretakerPastime pastime = new();
-        Wait(CaretakerPastime.First + 1, false);
+        for (var i = 0; i < 60 * 21 && pastime.Act is null; i++)
+        {
+            pastime.Next(false, false, Frame);
+        }
+
         Assert.NotNull(pastime.Act);
         pastime.Next(true, false, Frame);
         Assert.Null(pastime.Act);
@@ -165,6 +175,23 @@ public class CaretakerSkitsTests
     [InlineData("you're cute")]
     public void Kind_words_make_him_shy(string says) =>
         Assert.Equal(CaretakerAct.Shy, CaretakerActs.Of(Chatter.Of(says)!.Mood));
+
+    private static List<(CaretakerAct Act, float At)> Acts(CaretakerPastime pastime, int seconds, Predicate<float> needed)
+    {
+        const float Tick = 0.05f;
+        List<(CaretakerAct, float)> did = [];
+        for (var i = 0; i < seconds / Tick; i++)
+        {
+            var before = pastime.Act;
+            pastime.Next(needed(i * Tick), false, Tick);
+            if (pastime.Act is { } act && act != before)
+            {
+                did.Add((act, i * Tick));
+            }
+        }
+
+        return did;
+    }
 
     private static void Pass(CaretakerMotion motion, CaretakerAct act, float seconds)
     {
