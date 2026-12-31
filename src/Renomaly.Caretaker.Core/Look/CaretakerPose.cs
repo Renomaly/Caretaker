@@ -67,11 +67,23 @@ public readonly record struct CaretakerPose
     /// <summary>Gets how far the roof is tipped like a hat, 0 to 1.</summary>
     public float Hat { get; init; }
 
+    /// <summary>Gets how far the roof is pulled down over the eyes like a cap, in degrees.</summary>
+    public float Cap { get; init; }
+
+    /// <summary>Gets how high the roof is over its place.</summary>
+    public float Lift { get; init; }
+
+    /// <summary>Gets how crooked the roof sits, in degrees.</summary>
+    public float Askew { get; init; }
+
     /// <summary>Gets how tall it's stretched: 1 as it is, less is squashed.</summary>
     public float Stretch { get; init; } = 1;
 
     /// <summary>Gets how bright the lantern is: 1 as always.</summary>
     public float Light { get; init; } = 1;
+
+    /// <summary>Gets how large the lantern's flame is: 1 as always.</summary>
+    public float Flame { get; init; } = 1;
 
     /// <summary>Gets how far the lantern swings.</summary>
     public float Swing { get; init; }
@@ -101,6 +113,10 @@ public readonly record struct CaretakerPose
             Aside = Mix(from.Aside, to.Aside),
             Hold = Mix(from.Hold, to.Hold),
             Hat = Mix(from.Hat, to.Hat),
+            Cap = Fast(from.Cap, to.Cap),
+            Lift = Fast(from.Lift, to.Lift),
+            Askew = Fast(from.Askew, to.Askew),
+            Flame = Fast(from.Flame, to.Flame),
             Stretch = Fast(from.Stretch, to.Stretch),
             Light = Mix(from.Light, to.Light),
             Swing = Mix(from.Swing, to.Swing),

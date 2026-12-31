@@ -96,8 +96,11 @@ public sealed record CaretakerReply(Speech Says)
     /// <summary>Gets a value indicating whether it's glad about the answer, with a twirl.</summary>
     public bool Glad { get; init; }
 
-    /// <summary>Gets how it says it when something has happened to the player: with a dance, a kind word or a tip of its roof. Null for as always.</summary>
+    /// <summary>Gets how it says it when something has happened to the player: with a dance, a kind word, a tip of its roof or another of its acts. Null for as always.</summary>
     public CaretakerAct? Mood { get; init; }
+
+    /// <summary>Gets the game's number for the job the player changed to, for <see cref="CaretakerAct.Job"/> as its mood.</summary>
+    public int Job { get; init; }
 
     /// <summary>Gets a value indicating whether it's an answer. A greeting or a step of the tour isn't, so nothing is looked up.</summary>
     public bool Looks { get; init; } = true;

@@ -41,6 +41,9 @@ public sealed class CaretakerFigure(CaretakerModel model, CaretakerOutfit? outfi
     private static readonly Vector3 Edge = new(-2.8f, -1.9f, 2.1f);
     private static readonly Vector3 Hinge = new(2.3f, 0, 2.3f);
 
+    // The edge behind, which it turns around when it's pulled over the eyes.
+    private static readonly Vector3 Back = new(0, 2.2f, 2.3f);
+
     private readonly bool[] roof = Roof(model.Head);
     private readonly bool[] wornRoof = outfit is null ? [] : Roof(outfit.Head);
     private readonly List<CaretakerCorner> corners = new(16_384);
@@ -49,7 +52,14 @@ public sealed class CaretakerFigure(CaretakerModel model, CaretakerOutfit? outfi
     // The part that's being painted, and what the outfit adds to it.
     private readonly Placed own = new();
     private readonly Placed worn = new();
+    private readonly Placed prop = new();
     private readonly List<(float Depth, int Triangle)> order = new(4_096);
+
+    // The part of the lantern's flame that gets larger and smaller, and the point it stands on.
+    private readonly (bool[] Goes, Vector3 Foot) burns = Burns(model.Lantern);
+
+    // Only what belongs to the roof is painted, over the face.
+    private bool overFace;
 
     private Vector2 feet;
     private float unit;
@@ -72,7 +82,8 @@ public sealed class CaretakerFigure(CaretakerModel model, CaretakerOutfit? outfi
     /// <param name="pose">How it stands.</param>
     /// <param name="ground">The middle of its feet on the screen.</param>
     /// <param name="scale">How many pixels one of the model's units is.</param>
-    public void Build(CaretakerPose pose, Vector2 ground, float scale)
+    /// <param name="props">What he has with him for a moment, or null.</param>
+    public void Build(CaretakerPose pose, Vector2 ground, float scale, CaretakerProps? props = null)
     {
         if (outfit is { Lift: > 0 and var lift })
         {
@@ -86,7 +97,8 @@ public sealed class CaretakerFigure(CaretakerModel model, CaretakerOutfit? outfi
         var round = 2 - pose.Stretch;
         var root = Matrix4x4.CreateScale(round, round, pose.Stretch) * Matrix4x4.CreateRotationZ(Degrees(pose.Spin)) * Matrix4x4.CreateTranslation(pose.Aside, 0, pose.Up);
         var neck = Matrix4x4.CreateRotationX(Degrees(pose.Nod)) * Matrix4x4.CreateRotationY(Degrees(pose.Tilt)) * Matrix4x4.CreateRotationZ(Degrees(pose.Turn)) * Matrix4x4.CreateTranslation(0, 0, 3.3f);
-        var hat = Matrix4x4.CreateTranslation(-Hinge) * Matrix4x4.CreateRotationY(Degrees(15 * pose.Hat)) * Matrix4x4.CreateTranslation(Hinge + new Vector3(0, 0, 0.3f * pose.Hat)) * neck;
+        var hat = Matrix4x4.CreateTranslation(-Hinge) * Matrix4x4.CreateRotationY(Degrees(15 * pose.Hat)) * Matrix4x4.CreateTranslation(Hinge + new Vector3(0, 0, 0.3f * pose.Hat))
+            * Matrix4x4.CreateRotationY(Degrees(pose.Askew)) * Matrix4x4.CreateRotationX(Degrees(pose.Cap), Back) * Matrix4x4.CreateTranslation(0, 0, pose.Lift) * neck;
         var head = neck * root;
         var lantern = Matrix4x4.CreateScale(LanternSize) * Matrix4x4.CreateRotationZ(Degrees(22)) * Matrix4x4.CreateRotationY(Degrees(pose.Swing)) * Matrix4x4.CreateTranslation(pose.HandR + new Vector3(0.02f, 0.02f, -0.05f)) * root;
 
@@ -107,7 +119,7 @@ public sealed class CaretakerFigure(CaretakerModel model, CaretakerOutfit? outfi
         var scarfLast = !leftBehind && free.HandL.X < -1.2f && pose.ElbowL.X < -1.2f;
         if (leftBehind)
         {
-            LeftArm(free, root);
+            LeftArm(free, root, props?.Hand);
         }
 
         if (rightBehind)
@@ -118,12 +130,20 @@ public sealed class CaretakerFigure(CaretakerModel model, CaretakerOutfit? outfi
         Part(model.Body, outfit?.Body, root, skipFront: scarfLast);
         if (scarfLast)
         {
-            LeftArm(free, root);
+            LeftArm(free, root, props?.Hand);
             Front(model.Body, outfit?.Body, root);
         }
 
-        Part(model.Head, outfit?.Head, head, on: pose.Hat > 0.001f ? hat * root : null);
+        // A hat of the season leaves no room for anything else up there.
+        var up = outfit is { Taller: > 0 } ? null : props?.Head;
+        Matrix4x4? tipped = pose.Hat > 0.001f || MathF.Abs(pose.Cap) + MathF.Abs(pose.Lift) + MathF.Abs(pose.Askew) > 0.001f ? hat * root : null;
+        Part(model.Head, outfit?.Head, head, on: tipped, extra: up);
         Face(pose, head);
+        if (pose.Cap > 0.5f && FacesUs(head))
+        {
+            OverFace();
+        }
+
         if (outfit is not null)
         {
             // Over the face, like the fangs under its mouth, and over all of it, like a hat.
@@ -135,9 +155,10 @@ public sealed class CaretakerFigure(CaretakerModel model, CaretakerOutfit? outfi
             Layer(worn, CaretakerLayer.Top);
         }
 
+        Layer(prop, CaretakerLayer.Top);
         if (!leftBehind && !scarfLast)
         {
-            LeftArm(free, root);
+            LeftArm(free, root, props?.Hand);
         }
 
         if (!rightBehind)
@@ -146,23 +167,34 @@ public sealed class CaretakerFigure(CaretakerModel model, CaretakerOutfit? outfi
         }
 
         // What stands beside it stays on the ground. It's gone while it leaps, or it would get in its way as it turns around.
-        if (outfit is not null && pose.Up < 0.9f)
+        if (pose.Up >= 0.9f)
         {
-            var turned = Math.Clamp(MathF.IEEERemainder(pose.Spin, 360), -60, 45);
+            return;
+        }
+
+        var turned = Math.Clamp(MathF.IEEERemainder(pose.Spin, 360), -60, 45);
+        if (props?.Ground is { } beside)
+        {
+            Place(prop, beside, Matrix4x4.CreateRotationZ(Degrees(turned)));
+            All(prop);
+        }
+        else if (outfit is not null)
+        {
             Place(worn, outfit.Ground, Matrix4x4.CreateScale(Math.Min((0.9f - pose.Up) / 0.3f, 1), outfit.Beside) * Matrix4x4.CreateRotationZ(Degrees(turned)));
             Layer(worn, CaretakerLayer.Sorted);
         }
     }
 
-    private void LeftArm(in CaretakerPose pose, in Matrix4x4 root)
+    private void LeftArm(in CaretakerPose pose, in Matrix4x4 root, CaretakerPart? held)
     {
         Arm(root, new Vector3(-1.5f, 0, 2.5f), pose.ElbowL, pose.HandL);
-        var holds = outfit is { Hand.Triangles.Length: > 0 };
+        var item = held ?? outfit?.Hand;
+        var holds = item is { Triangles.Length: > 0 };
         if (holds)
         {
             // It puts that away to hold its roof or its scarf, or its hand on its heart.
             var there = Math.Min(1 - pose.Hold, Math.Clamp((-1.2f - pose.HandL.X) / 0.3f, 0, 1));
-            Place(worn, there < 0.05f ? null : outfit!.Hand, Matrix4x4.CreateScale(there) * Matrix4x4.CreateTranslation(pose.HandL) * root);
+            Place(worn, there < 0.05f ? null : item, Matrix4x4.CreateScale(there) * Matrix4x4.CreateTranslation(pose.HandL) * root);
             Layer(worn, CaretakerLayer.Base);
         }
 
@@ -170,8 +202,29 @@ public sealed class CaretakerFigure(CaretakerModel model, CaretakerOutfit? outfi
         if (holds)
         {
             Layer(worn, CaretakerLayer.Sorted);
+            Layer(worn, CaretakerLayer.FrontTrim);
             Layer(worn, CaretakerLayer.Top);
         }
+    }
+
+    // The roof is pulled down in front of the face, so it's painted once more.
+    private void OverFace()
+    {
+        overFace = true;
+        Both(CaretakerLayer.LeftSlope);
+        Both(CaretakerLayer.Base);
+        Both(CaretakerLayer.RightSlope);
+        Both(CaretakerLayer.Ridge);
+        Both(CaretakerLayer.FrontTrim);
+        overFace = false;
+    }
+
+    private void All(Placed placed)
+    {
+        Layer(placed, CaretakerLayer.Base);
+        Layer(placed, CaretakerLayer.Sorted);
+        Layer(placed, CaretakerLayer.FrontTrim);
+        Layer(placed, CaretakerLayer.Top);
     }
 
     // Its arms rest on a ring around its waist, and don't go through it.
@@ -186,7 +239,7 @@ public sealed class CaretakerFigure(CaretakerModel model, CaretakerOutfit? outfi
     private void RightArm(in CaretakerPose pose, in Matrix4x4 root, in Matrix4x4 lantern)
     {
         Arm(root, new Vector3(1.5f, 0, 2.45f), pose.ElbowR, pose.HandR);
-        Part(model.Lantern, outfit?.Lantern, lantern, glow: 0.2f * pose.Light);
+        Part(model.Lantern, outfit?.Lantern, lantern, glow: 0.2f * pose.Light, on: MathF.Abs(pose.Flame - 1) > 0.001f ? Matrix4x4.CreateScale(pose.Flame, burns.Foot) * lantern : null, goes: burns.Goes);
         Ball(root, pose.HandR, 0.5f, Blue);
     }
 
@@ -261,10 +314,11 @@ public sealed class CaretakerFigure(CaretakerModel model, CaretakerOutfit? outfi
     }
 
     /// <summary>Paints a stiff part and what's worn on it, layer by layer: what's further off from this side comes first.</summary>
-    private void Part(CaretakerPart part, CaretakerPart? wears, in Matrix4x4 place, float glow = 0, bool skipFront = false, Matrix4x4? on = null)
+    private void Part(CaretakerPart part, CaretakerPart? wears, in Matrix4x4 place, float glow = 0, bool skipFront = false, Matrix4x4? on = null, bool[]? goes = null, CaretakerPart? extra = null)
     {
-        Place(own, part, place, glow, on, roof);
-        Place(worn, wears, place, glow, on, wornRoof);
+        Place(own, part, place, glow, on, goes ?? roof);
+        Place(worn, wears, place, glow, goes is null ? on : null, wornRoof);
+        Place(prop, extra, place);
         var front = FacesUs(place);
         var right = Vector3.TransformNormal(Vector3.UnitX, place).Y < 0;
         Both(front ? CaretakerLayer.BackTrim : CaretakerLayer.FrontTrim);
@@ -289,6 +343,22 @@ public sealed class CaretakerFigure(CaretakerModel model, CaretakerOutfit? outfi
         Both(front ? CaretakerLayer.FrontTrim : CaretakerLayer.BackTrim);
     }
 
+    // Which of the lantern's corners are its flame's, and where that stands.
+    private static (bool[] Goes, Vector3 Foot) Burns(CaretakerPart lantern)
+    {
+        var goes = new bool[lantern.Points.Length];
+        for (var i = 0; i < lantern.Pieces.Length; i++)
+        {
+            if (lantern.Pieces[i] == CaretakerPiece.Flame)
+            {
+                (goes[lantern.Triangles[i * 3]], goes[lantern.Triangles[(i * 3) + 1]], goes[lantern.Triangles[(i * 3) + 2]]) = (true, true, true);
+            }
+        }
+
+        Vector3[] flame = [.. lantern.Points.Where((_, i) => goes[i])];
+        return (goes, flame.Length == 0 ? default : new Vector3(flame.Average(p => p.X), flame.Average(p => p.Y), flame.Min(p => p.Z)));
+    }
+
     /// <summary>Paints what's on a part's front once more is painted behind it.</summary>
     private void Front(CaretakerPart part, CaretakerPart? wears, in Matrix4x4 place)
     {
@@ -304,6 +374,10 @@ public sealed class CaretakerFigure(CaretakerModel model, CaretakerOutfit? outfi
     {
         Layer(own, layer);
         Layer(worn, layer);
+        if (!overFace)
+        {
+            Layer(prop, layer);
+        }
     }
 
     /// <summary>Places a part's corners and sees which triangles face this way.</summary>
@@ -383,6 +457,11 @@ public sealed class CaretakerFigure(CaretakerModel model, CaretakerOutfit? outfi
     private void Triangle(Placed placed, CaretakerPart part, int triangle)
     {
         var (at, first) = (triangle * 3, placed.First);
+        if (overFace && (placed == own ? roof : wornRoof) is var up && !(up[part.Triangles[at]] && up[part.Triangles[at + 1]] && up[part.Triangles[at + 2]]))
+        {
+            return;
+        }
+
         Add(first + part.Triangles[at], first + part.Triangles[at + 1], first + part.Triangles[at + 2]);
         for (var side = 0; side < 3; side++)
         {

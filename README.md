@@ -6,7 +6,7 @@ This repository holds what every plugin shares: how he looks, moves and dresses,
 
 | Folder | What's in it |
 | --- | --- |
-| `src/Renomaly.Caretaker.Core/Look` | The 3D model, poses, movement, outfits, sparks, and where he stands on the screen |
+| `src/Renomaly.Caretaker.Core/Look` | The 3D model, poses, movement, little acts with their props, a pose for each job, outfits, sparks, and where he stands on the screen |
 | `src/Renomaly.Caretaker.Core/Talk` | Small talk, job lines, what the player told him about themselves, how he speaks, and matching a question to a known one |
 | `src/Renomaly.Caretaker.Core/Sharing` | One Caretaker for several plugins: who shows him, who answers, and what plugins tell each other |
 | `src/Renomaly.Caretaker` | Him in the game: the figure, his bubble, carrying, size, head pats, sleep, his own corner, his introduction, the light on the page, and changing jobs |
@@ -28,6 +28,12 @@ Every plugin carries him, and the one with the newest Caretaker shows him. A plu
 Plugins pass only text to each other, through Dalamud. A part that a version doesn't know is ignored. Raise `CaretakerCard.Newest` with everything that changes him. Raise `Speaks` and `Understands` only when older versions couldn't follow any more.
 
 `tests/Renomaly.Caretaker.Pretend` is a second plugin for trying this in the game. Build it, add `CaretakerGuest.dll` to Dalamud's dev plugins, and open it with `/guest`. It's never published.
+
+## His little acts
+
+`CaretakerSkits` holds them, and `PropMesh` builds what he holds out of simple shapes. A plugin has him do one with an answer through `CaretakerReply.Mood`, such as `CaretakerAct.Water` for a garden, `CaretakerAct.Sold` for a plot, or `CaretakerAct.Job` with the job's number in `CaretakerReply.Job`. When nobody needs him, `CaretakerPastime` picks one now and then. Players who turned moving pictures off don't see them.
+
+Renomaly approves each one as a moving picture before it goes in.
 
 ## Building and tests
 

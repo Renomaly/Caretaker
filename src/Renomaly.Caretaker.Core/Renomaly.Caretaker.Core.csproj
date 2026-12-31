@@ -15,4 +15,8 @@
     <!-- His 3D model, the picture on its surface, and his outfits (see CaretakerFiles). -->
     <EmbeddedResource Include="..\..\assets\**" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Renomaly.Caretaker.Core.Tests" />
+  </ItemGroup>
+
 </Project>

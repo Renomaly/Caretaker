@@ -18,6 +18,8 @@ public sealed partial class CaretakerStage
     private readonly Memory memory;
     private readonly CaretakerPats pats = new();
     private readonly CaretakerRest rest = new();
+    private readonly CaretakerPastime pastime = new();
+    private readonly CaretakerShake shake = new();
     private int wakings;
 
     // Whether the pointer was on him or his bubble in the last picture, and whether it was on him.
@@ -34,7 +36,7 @@ public sealed partial class CaretakerStage
     private bool InCorner => host.Settings is { Corner: { } corner, At: { } at } && Vector2.Distance(corner, at) < 1;
 
     // What he does when there's nothing to do.
-    private CaretakerAct Resting => rest.Dozes ? CaretakerAct.Doze : InCorner && Look.Moving && !meets ? CaretakerAct.Corner : CaretakerAct.Wait;
+    private CaretakerAct Resting => rest.Dozes ? CaretakerAct.Doze : pastime.Act is { } act ? act : InCorner && Look.Moving && !meets ? CaretakerAct.Corner : CaretakerAct.Wait;
 
     // What goes before what he's saying.
     private CaretakerAct? Feeling => !Look.Moving ? null : pats.Going ? CaretakerAct.Pat : rest.Wakes ? CaretakerAct.Wake : null;
@@ -47,6 +49,7 @@ public sealed partial class CaretakerStage
         if (phase != Phase.Here || carried || flight is not null || Unseen)
         {
             rest.Reset();
+            pastime.Reset();
             pats.Follow(null, seconds);
             aside = null;
             return;
@@ -63,6 +66,9 @@ public sealed partial class CaretakerStage
         {
             Mutter(Woken[wakings++ % Woken.Length]);
         }
+
+        // Late at night he dozes off in place of them.
+        pastime.Next(busy || pats.Going || rest.Dozes || question.Length > 0 || settles && since < CaretakerMotion.SettleSeconds, reply is { Looks: true }, seconds);
 
         var pointer = him && !ImGui.IsMouseDown(ImGuiMouseButton.Left) ? (ImGui.GetMousePos() - place.Feet) / (CaretakerPlace.Unit * Own) : (Vector2?)null;
         if (pats.Follow(pointer is { } at ? at with { Y = -at.Y } : null, seconds) is { } remark)

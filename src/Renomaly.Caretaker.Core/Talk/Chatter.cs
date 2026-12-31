@@ -22,6 +22,9 @@ public enum ChatMood
 
     /// <summary>Straightening its scarf.</summary>
     Scarf,
+
+    /// <summary>Hiding behind its lantern.</summary>
+    Shy,
 }
 
 /// <summary>What kind of small talk it is. A plugin's own question reader can tell them apart by it.</summary>

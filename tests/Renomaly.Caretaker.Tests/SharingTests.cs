@@ -354,7 +354,8 @@ public class SharingTests
             Looks = false,
             Patience = 3,
             Crop = 12,
-            Mood = CaretakerAct.Dance,
+            Mood = CaretakerAct.Job,
+            Job = 24,
         });
         other.Know("Who?", "Me.");
 
@@ -364,7 +365,7 @@ public class SharingTests
         shows.Figure.Ask("Any mounts?");
         var reply = shows.Figure.Reply!;
         Assert.Contains("page", other.Did);
-        Assert.Equal(("Two at Limsa.", "Which one?", "Quiet", true, true, false, 3f, 12, CaretakerAct.Dance, other.Name), (reply.Says.Text, reply.Hint, reply.Note, reply.Glad, reply.Unsure, reply.Looks, reply.Patience, reply.Crop, reply.Mood, reply.From));
+        Assert.Equal(("Two at Limsa.", "Which one?", "Quiet", true, true, false, 3f, 12, CaretakerAct.Job, 24, other.Name), (reply.Says.Text, reply.Hint, reply.Note, reply.Glad, reply.Unsure, reply.Looks, reply.Patience, reply.Crop, reply.Mood, reply.Job, reply.From));
         Assert.Equal((7, 5), (reply.Says.Marks[0].Start, reply.Says.Marks[0].Length));
         Assert.Equal(("Teleport", FontAwesomeIcon.Map, "go", true), (reply.Main!.Words, reply.Main.Icon, reply.Main.Id, reply.Main.Ends));
         var row = reply.Rows[0];

@@ -20,6 +20,7 @@ internal sealed class CaretakerArt(ITextureProvider textures, IPluginLog log) : 
 
     private Task<(CaretakerFigure Figure, IDalamudTextureWrap Skin)?>? loading;
     private CaretakerPose made;
+    private CaretakerProps? props;
     private float madeScale;
     private long madeAt;
     private long drawnAt;
@@ -34,8 +35,8 @@ internal sealed class CaretakerArt(ITextureProvider textures, IPluginLog log) : 
     /// <summary>Gets where the lantern's flame is, from the middle of its feet, in pixels.</summary>
     public Vector2 Flame { get; private set; }
 
-    /// <summary>Gets how much taller it is with what it wears, in the model's units.</summary>
-    public float Taller => loading is { IsCompletedSuccessfully: true, Result.Figure: var figure } ? figure.Outfit?.Taller ?? 0 : 0;
+    /// <summary>Gets how much taller it is with what it wears or has on its roof, in the model's units.</summary>
+    public float Taller => loading is { IsCompletedSuccessfully: true, Result.Figure: var figure } ? Math.Max(figure.Outfit?.Taller ?? 0, props?.Taller ?? 0) : 0;
 
     private (CaretakerFigure Figure, IDalamudTextureWrap Skin)? Held
     {
@@ -65,11 +66,11 @@ internal sealed class CaretakerArt(ITextureProvider textures, IPluginLog log) : 
 
     /// <summary>Draws it.</summary>
     /// <param name="draw">What to draw on.</param>
-    /// <param name="pose">How it stands.</param>
+    /// <param name="motion">How it stands, and what it has with it.</param>
     /// <param name="feet">The middle of its feet on the screen.</param>
     /// <param name="scale">How many pixels one of its units is. It's about nine units tall.</param>
     /// <param name="shown">How much of it shows, 0 to 1.</param>
-    public unsafe void Draw(ImDrawListPtr draw, in CaretakerPose pose, Vector2 feet, float scale, float shown = 1)
+    public unsafe void Draw(ImDrawListPtr draw, CaretakerMotion motion, Vector2 feet, float scale, float shown = 1)
     {
         if (Held is not var (figure, skin) || scale <= 0 || shown <= 0)
         {
@@ -77,9 +78,11 @@ internal sealed class CaretakerArt(ITextureProvider textures, IPluginLog log) : 
         }
 
         var now = Environment.TickCount64;
-        if (scale != madeScale || (pose != made && now - madeAt >= 1000 / PerSecond))
+        var pose = motion.Pose;
+        if (scale != madeScale || ((pose != made || props is not null) && now - madeAt >= 1000 / PerSecond))
         {
-            figure.Build(pose, Vector2.Zero, scale);
+            props = motion.Props;
+            figure.Build(pose, Vector2.Zero, scale, props);
             (made, madeScale, madeAt, Flame) = (pose, scale, now, figure.Flame);
         }
 

@@ -50,7 +50,11 @@ public sealed record CaretakerOutfit(CaretakerPart Body, CaretakerPart Head, Car
     private const float LanternDown = 7.3f;
 
     /// <summary>Gets how much taller it is with it, in the model's units.</summary>
-    public float Taller { get; } = Head.Points.Length == 0 ? 0 : Math.Max(0, Head.Points.Max(p => p.Z) - Ball);
+    public float Taller { get; } = Over(Head);
+
+    /// <summary>How far something on its head goes over the roof, in the model's units.</summary>
+    /// <param name="head">What's there, or null.</param>
+    internal static float Over(CaretakerPart? head) => head is not { Points.Length: > 0 } ? 0 : Math.Max(0, head.Points.Max(p => p.Z) - Ball);
 
     /// <summary>Gets how much higher the hand holds what hangs from it, so that stays over the ground.</summary>
     public float Lift { get; } = Lantern.Points.Length == 0 ? 0 : Math.Max(0, -Lantern.Points.Min(p => p.Z) - LanternDown) * CaretakerFigure.LanternSize;
