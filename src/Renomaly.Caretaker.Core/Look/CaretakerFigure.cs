@@ -41,6 +41,8 @@ public sealed class CaretakerFigure(CaretakerModel model, CaretakerOutfit? outfi
     private static readonly Vector3 Edge = new(-2.8f, -1.9f, 2.1f);
     private static readonly Vector3 Hinge = new(2.3f, 0, 2.3f);
 
+    private static readonly Vector3 LeftShoulder = new(-1.5f, 0, 2.5f), RightShoulder = new(1.5f, 0, 2.45f);
+
     // The edge behind, which it turns around when it's pulled over the eyes.
     private static readonly Vector3 Back = new(0, 2.2f, 2.3f);
 
@@ -127,6 +129,18 @@ public sealed class CaretakerFigure(CaretakerModel model, CaretakerOutfit? outfi
             RightArm(pose, root, lantern);
         }
 
+        // An arm in front of the body fades out where it goes in. It's under the body as well, or what's behind him would show
+        // through there.
+        if (!leftBehind)
+        {
+            Arm(root, LeftShoulder, free.ElbowL, free.HandL, whole: true);
+        }
+
+        if (!rightBehind)
+        {
+            Arm(root, RightShoulder, pose.ElbowR, pose.HandR, whole: true);
+        }
+
         Part(model.Body, outfit?.Body, root, skipFront: scarfLast);
         if (scarfLast)
         {
@@ -187,7 +201,7 @@ public sealed class CaretakerFigure(CaretakerModel model, CaretakerOutfit? outfi
 
     private void LeftArm(in CaretakerPose pose, in Matrix4x4 root, CaretakerPart? held)
     {
-        Arm(root, new Vector3(-1.5f, 0, 2.5f), pose.ElbowL, pose.HandL);
+        Arm(root, LeftShoulder, pose.ElbowL, pose.HandL);
         var item = held ?? outfit?.Hand;
         var holds = item is { Triangles.Length: > 0 };
         if (holds)
@@ -238,7 +252,7 @@ public sealed class CaretakerFigure(CaretakerModel model, CaretakerOutfit? outfi
 
     private void RightArm(in CaretakerPose pose, in Matrix4x4 root, in Matrix4x4 lantern)
     {
-        Arm(root, new Vector3(1.5f, 0, 2.45f), pose.ElbowR, pose.HandR);
+        Arm(root, RightShoulder, pose.ElbowR, pose.HandR);
         Part(model.Lantern, outfit?.Lantern, lantern, glow: 0.2f * pose.Light, on: MathF.Abs(pose.Flame - 1) > 0.001f ? Matrix4x4.CreateScale(pose.Flame, burns.Foot) * lantern : null, goes: burns.Goes);
         Ball(root, pose.HandR, 0.5f, Blue);
     }
@@ -495,7 +509,7 @@ public sealed class CaretakerFigure(CaretakerModel model, CaretakerOutfit? outfi
     }
 
     /// <summary>Paints an arm: a soft bend from the shoulder through the elbow to the hand.</summary>
-    private void Arm(in Matrix4x4 root, Vector3 shoulder, Vector3 elbow, Vector3 hand)
+    private void Arm(in Matrix4x4 root, Vector3 shoulder, Vector3 elbow, Vector3 hand, bool whole = false)
     {
         const float Thick = 0.4f;
         var bend = (elbow * 2) - ((shoulder + hand) / 2);
@@ -515,16 +529,29 @@ public sealed class CaretakerFigure(CaretakerModel model, CaretakerOutfit? outfi
                 var place = middle + (normal * Thick);
                 var point = Vector3.Transform(place, root);
                 own.Seen[(i * (Around + 1)) + j] = point;
-                corners.Add(new CaretakerCorner(OnScreen(point), new Vector2(Cream.X + (Cream.Z * t), Cream.Y + (Cream.W * j / Around)), Shade(point, Vector3.Normalize(Vector3.TransformNormal(normal, root)), alpha: InBody(place) ? 0 : 1)));
+                corners.Add(new CaretakerCorner(OnScreen(point), new Vector2(Cream.X + (Cream.Z * t), Cream.Y + (Cream.W * j / Around)), Shade(point, Vector3.Normalize(Vector3.TransformNormal(normal, root)), alpha: !whole && InBody(place) ? 0 : 1)));
             }
         }
 
         Grid(first, Along, Around);
     }
 
-    /// <summary>Whether a point is inside the body, a box with round corners.</summary>
-    private static bool InBody(Vector3 point) =>
-        point.Z is > 0.1f and < 3.1f && MathF.Pow(point.X / 1.75f, 4) + MathF.Pow(point.Y / 1.3f, 4) < 1;
+    /// <summary>
+    /// Whether a point is inside the body, a box with round corners. It gets narrower towards its top and bottom: without that, an
+    /// arm that's raised ends beside the shoulder, with a gap under the scarf.
+    /// </summary>
+    private static bool InBody(Vector3 point)
+    {
+        const float Low = 0.1f, High = 3.1f, Round = 0.7f;
+        if (point.Z is <= Low or >= High)
+        {
+            return false;
+        }
+
+        var into = MathF.Max(0, MathF.Max(Low + Round - point.Z, point.Z - High + Round));
+        var less = Round - MathF.Sqrt((Round * Round) - (into * into));
+        return MathF.Pow(point.X / (1.75f - less), 4) + MathF.Pow(point.Y / (1.3f - less), 4) < 1;
+    }
 
     /// <summary>Paints a hand.</summary>
     private void Ball(in Matrix4x4 root, Vector3 middle, float thick, Vector4 skin)
