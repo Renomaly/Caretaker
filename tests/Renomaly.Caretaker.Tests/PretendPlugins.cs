@@ -28,7 +28,7 @@ internal sealed class PretendGame
     /// <summary>Loads a plugin that draws the real figure.</summary>
     public PretendPlugin Load(string name, Func<ICaretakerHost, ICaretakerFigure> makes, ICaretakerLook look, Func<(Vector2 At, Vector2 Size)?> place)
     {
-        var plugin = new PretendPlugin(this, name, null, null, makes) { Look = look, Places = place };
+        var plugin = new PretendPlugin(this, name, null, null, makes, look, place);
         all.Add(plugin);
         return plugin;
     }
@@ -84,9 +84,11 @@ internal sealed class PretendGame
 /// <summary>A plugin with Caretaker: what it knows, what the player chose there, and what he does in it.</summary>
 internal sealed class PretendPlugin : ICaretakerHost, ICaretakerSettings, ICaretakerWindow
 {
-    public PretendPlugin(PretendGame game, string name, Func<CaretakerCard, CaretakerCard>? poses, Action<PretendPlugin>? before, Func<ICaretakerHost, ICaretakerFigure>? makes = null)
+    public PretendPlugin(PretendGame game, string name, Func<CaretakerCard, CaretakerCard>? poses, Action<PretendPlugin>? before, Func<ICaretakerHost, ICaretakerFigure>? makes = null, ICaretakerLook? look = null, Func<(Vector2 At, Vector2 Size)?>? place = null)
     {
         Name = name;
+        Look = look!;
+        Places = place ?? (() => (default, new(800, 600)));
         before?.Invoke(this);
         Wire = new PretendWire(game, name);
         Share = new CaretakerShare(this, makes ?? (h => Figure = new PretendFigure(h)), Wire, (error, words) => game.Troubles.Add($"{name}: {words} {error.Message}"), poses);
@@ -110,7 +112,7 @@ internal sealed class PretendPlugin : ICaretakerHost, ICaretakerSettings, ICaret
 
     public ICaretakerSettings Settings => this;
 
-    public ICaretakerLook Look { get; init; } = null!;
+    public ICaretakerLook Look { get; }
 
     public ICaretakerWindow Window => this;
 
@@ -144,7 +146,7 @@ internal sealed class PretendPlugin : ICaretakerHost, ICaretakerSettings, ICaret
 
     Vector2 ICaretakerWindow.At => Place?.At ?? default;
 
-    public Func<(Vector2 At, Vector2 Size)?> Places { get; init; } = () => (default, new(800, 600));
+    public Func<(Vector2 At, Vector2 Size)?> Places { get; }
 
     public (Vector2 At, Vector2 Size)? Place => Places();
 
