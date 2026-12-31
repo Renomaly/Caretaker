@@ -99,6 +99,47 @@ public class ConversationTests
         Assert.StartsWith(says, asked.Hears(text)?.Says[0], StringComparison.Ordinal);
     }
 
+    /// <summary>A story about the day is one, whatever it's about, before a plugin finds a crop in it (DalamudQA, 2026-12-31).</summary>
+    [Theory]
+    [InlineData("My cat knocked my coffee over this morning", Roof)]
+    [InlineData("I spent the afternoon painting a small wooden boat", Roof)]
+    [InlineData("I'm painting a small wooden boat", Roof)]
+    [InlineData("we went to the beach and I ate way too many figs", Roof)]
+    [InlineData("I cleaned the whole house, watered the garden and then had some garlic bread", Roof)]
+    [InlineData("My cat died this morning", Sorry)]
+    [InlineData("my mum is in hospital since this morning", Sorry)]
+    [InlineData("I've been awake since morning and I just want to die", "I'm so sorry")]
+    public void He_listens_to_a_story(string story, string says)
+    {
+        Conversation chat = new();
+        Assert.Null(chat.Tells(story));
+        chat.Say(Chatter.Of("How are you?")!);
+        Assert.StartsWith(says, chat.Tells(story)?.Says[0], StringComparison.Ordinal);
+    }
+
+    /// <summary>What a plugin or another line answers isn't a story.</summary>
+    [Theory]
+    [InlineData("When are my onions ready?")]
+    [InlineData("I want to grow figs")]
+    [InlineData("I need more soil")]
+    [InlineData("I'm looking for a medium plot in the Mist")]
+    [InlineData("I'm saving for a mansion")]
+    [InlineData("my crops are dying")]
+    [InlineData("medium plots under 4 million")]
+    [InlineData("show me what I bought yesterday")]
+    [InlineData("I saved ten million, what can I buy")]
+    [InlineData("it crashed when I clicked the plot")]
+    [InlineData("remind me in 20 minutes")]
+    [InlineData("I'm tired")]
+    [InlineData("I had a bad day")]
+    [InlineData("Good, thanks")]
+    public void He_leaves_the_rest_alone(string text)
+    {
+        Conversation chat = new();
+        chat.Say(Chatter.Of("How are you?")!);
+        Assert.Null(chat.Tells(text));
+    }
+
     /// <summary>What he offers to click always gets an answer that belongs to it.</summary>
     [Fact]
     public void Each_button_after_his_own_question_goes_on()
