@@ -51,14 +51,15 @@ public sealed class GuestPlugin : IDalamudPlugin, ICaretakerHost, ICaretakerSett
     private readonly ITextureProvider textures;
     private readonly IPluginLog log;
     private readonly ICommandManager commands;
+    private readonly IObjectTable objects;
     private readonly WindowSystem windows = new("CaretakerGuest");
     private readonly GuestConfiguration configuration;
     private readonly GuestWindow window;
     private string? news;
 
-    public GuestPlugin(IDalamudPluginInterface pi, IFramework framework, ITextureProvider textures, IPluginLog log, ICommandManager commands)
+    public GuestPlugin(IDalamudPluginInterface pi, IFramework framework, ITextureProvider textures, IPluginLog log, ICommandManager commands, IObjectTable objects)
     {
-        (this.pi, this.framework, this.textures, this.log, this.commands) = (pi, framework, textures, log, commands);
+        (this.pi, this.framework, this.textures, this.log, this.commands, this.objects) = (pi, framework, textures, log, commands, objects);
         configuration = pi.GetPluginConfig() as GuestConfiguration ?? new GuestConfiguration();
         window = new GuestWindow(this);
         windows.AddWindow(window);
@@ -92,6 +93,8 @@ public sealed class GuestPlugin : IDalamudPlugin, ICaretakerHost, ICaretakerSett
     public ICaretakerWindow? SetUp => null;
 
     public bool Busy => false;
+
+    public bool Away => objects.LocalPlayer?.OnlineStatus.RowId == 17;
 
     public bool HasNews => news is not null;
 

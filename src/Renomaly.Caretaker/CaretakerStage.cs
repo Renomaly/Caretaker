@@ -25,6 +25,7 @@ public sealed partial class CaretakerStage : ICaretakerFigure
     private const float InWindow = 0.12f;
 
     private readonly ICaretakerHost host;
+    private readonly IPluginLog log;
 
     // Every plugin draws into the same ImGui, so his windows carry the name of the plugin that shows him.
     private readonly string figureWindow;
@@ -87,7 +88,7 @@ public sealed partial class CaretakerStage : ICaretakerFigure
     public CaretakerStage(ICaretakerHost host, ITextureProvider textures, IPluginLog log)
     {
         ArgumentNullException.ThrowIfNull(host);
-        this.host = host;
+        (this.host, this.log) = (host, log);
         figureWindow = $"##{host.Name.ToLowerInvariant()}-caretaker";
         bubbleWindow = figureWindow + "-bubble";
         windows = [bubbleWindow, figureWindow];

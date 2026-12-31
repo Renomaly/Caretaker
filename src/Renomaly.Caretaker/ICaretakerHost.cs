@@ -24,7 +24,7 @@ public interface ICaretakerHost
     bool Busy { get; }
 
     /// <summary>Gets a value indicating whether the game shows the player as away from the keyboard. He waves when they're back.</summary>
-    bool Away => false;
+    bool Away { get; }
 
     /// <summary>Gets a value indicating whether something has happened to the player that he hasn't spoken of yet.</summary>
     bool HasNews { get; }
