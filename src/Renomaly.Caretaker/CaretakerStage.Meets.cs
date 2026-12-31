@@ -57,7 +57,7 @@ public sealed partial class CaretakerStage
         errandAbout = string.Empty;
     }
 
-    private CaretakerReply Introduction() => new($"Good day! I'm *Caretaker*. Drag me anywhere you like, or drop me onto something, and I'll explain it. When you need me, click my picture at the top of {host.Name}.")
+    private CaretakerReply Introduction() => new($"Good day! I'm *Caretaker*. Drag me anywhere you like, or drop me onto something, and I'll explain it. Type three letters, such as *whm*, and I'll switch your job. When you need me, click my picture at the top of {host.Name}.")
     {
         Looks = false,
         Chips = [new("Nice to meet you!", FontAwesomeIcon.Heart, () => Tell(farewell = new("The pleasure is all mine. I'll leave the light on for you.") { Looks = false }), "met")],
