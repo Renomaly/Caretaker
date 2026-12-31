@@ -279,6 +279,17 @@ public class SharingTests
     }
 
     [Fact]
+    public void HeHearsWhetherThePlayerIsAway()
+    {
+        var (shows, _) = Showing();
+        Assert.False(shows.Figure.Away);
+        shows.Away = true;
+        Assert.True(shows.Figure.Away);
+        shows.Away = false;
+        Assert.False(shows.Figure.Away);
+    }
+
+    [Fact]
     public void AfterAFaultTheNextOneShowsHim()
     {
         var (shows, waits) = Showing();

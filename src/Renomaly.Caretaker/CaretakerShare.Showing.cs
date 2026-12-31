@@ -207,6 +207,8 @@ public sealed partial class CaretakerShare
 
         public bool Busy => all.host.Busy;
 
+        public bool Away => all.host.Away;
+
         public bool HasNews => all.host.HasNews || Others.Any(o => o.News);
 
 #if TEST_COMMANDS
