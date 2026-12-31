@@ -263,7 +263,7 @@ public class SharingTests
     [Fact]
     public void APluginThatIsTooOldIsLeftOutAndSaysSo()
     {
-        var curio = game.Load("Curio", c => c with { Version = 5, Protocol = 4, Oldest = 3 }).Know("Any mounts?", "Two.");
+        var curio = game.Load("Curio", c => c with { Version = CaretakerCard.Newest + 1, Protocol = 4, Oldest = 3 }).Know("Any mounts?", "Two.");
         var chroma = game.Load("ChromaLink").Know("Any mounts?", "Pink ones.");
         game.Seconds(2);
         Assert.True(curio.Share.Shows);

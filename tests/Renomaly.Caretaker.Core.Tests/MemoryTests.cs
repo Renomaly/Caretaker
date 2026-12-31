@@ -127,6 +127,32 @@ public class MemoryTests
     }
 
     [Fact]
+    public void Forget_that_means_what_he_just_said_as_well()
+    {
+        (kept.CalledBy, kept.FavouriteCrop) = ("Captain", "Old World Figs");
+        memory.Hears("What's my name?");
+        Assert.Equal(new MemoryReply("Forgotten. I never heard a word.", Changed: true), memory.Hears("Forget that"));
+        Assert.Equal((null, "Old World Figs"), (kept.CalledBy, kept.FavouriteCrop));
+
+        kept.CalledBy = "Captain";
+        memory.Hears("What's my favourite crop?");
+        memory.Hears("Forget it");
+        Assert.Equal(("Captain", null), (kept.CalledBy, kept.FavouriteCrop));
+
+        kept.FavouriteCrop = "Old World Figs";
+        memory.Hears("What do you remember about me?");
+        Assert.Equal(new MemoryReply("All forgotten. We can start again from hello.", Changed: true), memory.Hears("Forget that"));
+        Assert.Equal(new Kept(), kept);
+
+        // Not once they've spoken of something else.
+        kept.CalledBy = "Captain";
+        memory.Hears("What do you remember about me?");
+        Assert.Null(memory.Hears("When are my onions ready?"));
+        Assert.Null(memory.Hears("Forget that"));
+        Assert.Equal("Captain", kept.CalledBy);
+    }
+
+    [Fact]
     public void Forget_that_means_what_he_was_just_told()
     {
         memory.Hears("Call me Captain");
