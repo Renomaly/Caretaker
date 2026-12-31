@@ -13,6 +13,9 @@ public static partial class CaretakerSkits
     // How far the roof goes down for each step to the right.
     private const float Slope = 0.93f;
 
+    // How tall an outfit may be for the chimney to stand beside it, like with a star at the top of the roof. A hat needs the room.
+    private const float BesideTop = 1.2f;
+
     private const string Mortar = "#D2B597", Smoke = "#F3EEE6";
 
     // How long a puff of smoke lasts, and how many there are at once.
@@ -93,7 +96,7 @@ public static partial class CaretakerSkits
             }
         }
 
-        return new CaretakerProps(Head: mesh.Part());
+        return new CaretakerProps(Head: mesh.Part()) { Beside = BesideTop };
     }
 
     private static float Roof(float x) => 4.70f - (Slope * x);

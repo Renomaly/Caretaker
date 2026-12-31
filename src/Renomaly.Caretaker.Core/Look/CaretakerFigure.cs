@@ -148,8 +148,8 @@ public sealed class CaretakerFigure(CaretakerModel model, CaretakerOutfit? outfi
             Front(model.Body, outfit?.Body, root);
         }
 
-        // A hat of the season leaves no room for anything else up there.
-        var up = outfit is { Taller: > 0 } ? null : props?.Head;
+        // A hat of the season leaves no room for most things up there.
+        var up = outfit?.Taller > props?.Beside ? null : props?.Head;
         Matrix4x4? tipped = pose.Hat > 0.001f || MathF.Abs(pose.Cap) + MathF.Abs(pose.Lift) + MathF.Abs(pose.Askew) > 0.001f ? hat * root : null;
         Part(model.Head, outfit?.Head, head, on: tipped, extra: up);
         Face(pose, head);

@@ -10,6 +10,9 @@ public sealed record CaretakerProps(CaretakerPart? Hand = null, CaretakerPart? H
 {
     /// <summary>Gets how much taller it makes him, so that his bubble makes room for it.</summary>
     public float Taller { get; init; }
+
+    /// <summary>Gets how tall an outfit may be for what's on the roof to fit beside it. It's left out with a taller one.</summary>
+    public float Beside { get; init; }
 }
 
 /// <summary>
