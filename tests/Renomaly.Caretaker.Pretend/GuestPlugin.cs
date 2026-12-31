@@ -72,6 +72,15 @@ public sealed class GuestPlugin : IDalamudPlugin, ICaretakerHost, ICaretakerSett
 
     public int Likes { get; private set; }
 
+    /// <summary>
+    /// Gets which Caretaker is really loaded. The card asks its own DLL, while <see cref="CaretakerCard.Newest"/> was copied in
+    /// here when this plugin was built: they differ when the game still has an older DLL in memory.
+    /// </summary>
+    public static int Loaded { get; } = new CaretakerCard(string.Empty, string.Empty).Version;
+
+    /// <summary>Gets which Caretaker it tells the others it has, since it was last loaded.</summary>
+    public int Says { get; private set; }
+
     /// <summary>Gets or sets how many versions ahead of the real one it says it is.</summary>
     public int Ahead { get; set; }
 
@@ -223,7 +232,13 @@ public sealed class GuestPlugin : IDalamudPlugin, ICaretakerHost, ICaretakerSett
         Caretaker.Tell(new($"Liked, {Likes} so far.") { Looks = false, Glad = true });
     }
 
-    private CaretakerShare Make() => new(this, textures, log, new DalamudWire(pi, framework), c => c with { Version = c.Version + Ahead, Protocol = c.Protocol + (OnlyNew ? 1 : 0), Oldest = c.Oldest + (OnlyNew ? 1 : 0) });
+    // What was set counts from the next load on, not from the moment it's changed.
+    private CaretakerShare Make()
+    {
+        var (ahead, only) = (Ahead, OnlyNew ? 1 : 0);
+        Says = Loaded + ahead;
+        return new(this, textures, log, new DalamudWire(pi, framework), c => c with { Version = c.Version + ahead, Protocol = c.Protocol + only, Oldest = c.Oldest + only });
+    }
 
     private void Draw()
     {
@@ -309,6 +324,12 @@ public sealed class GuestWindow(GuestPlugin plugin) : Window("Caretaker Guest###
         }
 
         ImGui.Separator();
+        ImGui.TextUnformatted($"Caretaker loaded: {GuestPlugin.Loaded}. Built with: {CaretakerCard.Newest}. Says it is: {plugin.Says}.");
+        if (GuestPlugin.Loaded != CaretakerCard.Newest)
+        {
+            ImGui.TextUnformatted("The game still has an older DLL in memory. Restart the game.");
+        }
+
         ImGui.TextUnformatted("Pretend to be another version, then load it again:");
         var (ahead, only) = (plugin.Ahead, plugin.OnlyNew);
         if (ImGui.SliderInt("Versions ahead", ref ahead, -1, 3))
