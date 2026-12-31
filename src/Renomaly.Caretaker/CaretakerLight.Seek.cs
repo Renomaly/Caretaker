@@ -37,11 +37,21 @@ public sealed partial class CaretakerLight
     /// <summary>Lets go of whoever is being carried. Called when the plugin unloads.</summary>
     public static void Shutdown() => seeking = null;
 
+    /// <inheritdoc/>
+    public bool Seeks => seeking == this;
+
+    /// <inheritdoc/>
+    public Func<CaretakerFind?>? Elsewhere { get; set; }
+
     /// <summary>Gets what was under the pointer in this frame, or null for nothing that can be explained.</summary>
-    public CaretakerFind? Found()
+    public CaretakerFind? Found() => FoundSince(ImGui.GetFrameCount()) ?? Elsewhere?.Invoke();
+
+    /// <inheritdoc/>
+    public CaretakerFind? FoundLately() => FoundSince(ImGui.GetFrameCount() - 1);
+
+    private CaretakerFind? FoundSince(int frame)
     {
-        var frame = ImGui.GetFrameCount();
-        var (words, key) = (tip.Frame == frame ? tip.Text : null, thing.Frame == frame ? thing.Key : null);
+        var (words, key) = (tip.Frame >= frame ? tip.Text : null, thing.Frame >= frame ? thing.Key : null);
         return words is null && key is null ? null : words is not null ? new CaretakerFind(words, key, tip.From, tip.To) : new CaretakerFind(null, key, thing.From, thing.To);
     }
 

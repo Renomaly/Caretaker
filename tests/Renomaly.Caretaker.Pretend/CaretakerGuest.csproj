@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Dalamud.NET.Sdk/15.0.0">
+  <!-- A pretend plugin to test sharing Caretaker in the game, beside EstateKeeper. Load it as a dev plugin. It's never published. -->
+  <PropertyGroup>
+    <Version>0.0.1.0</Version>
+    <AssemblyName>CaretakerGuest</AssemblyName>
+    <RootNamespace>CaretakerGuest</RootNamespace>
+    <Author>Renomaly</Author>
+    <Name>Caretaker Guest</Name>
+    <Punchline>A pretend plugin that shares Caretaker, for tests. Never published.</Punchline>
+    <Description>Tests how plugins share Caretaker. Open it with /guest. It knows a few made-up questions, and changes nothing in the game.</Description>
+    <RepoUrl>https://github.com/Renomaly/Caretaker</RepoUrl>
+    <Tags>dev</Tags>
+    <IsPackable>false</IsPackable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Renomaly.Caretaker\Renomaly.Caretaker.csproj" />
+    <Using Include="Renomaly.Caretaker" />
+  </ItemGroup>
+</Project>

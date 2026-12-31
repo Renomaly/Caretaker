@@ -47,6 +47,9 @@ public sealed record CaretakerRow(string Title, FontAwesomeIcon Icon)
 /// <param name="Says">Its words.</param>
 public sealed record CaretakerReply(Speech Says)
 {
+    /// <summary>Gets the internal name of the plugin that gives this answer, or null for the one that shows him.</summary>
+    public string? From { get; init; }
+
     /// <summary>Initializes a new instance of the <see cref="CaretakerReply"/> class from a text with its names between stars.</summary>
     /// <param name="marked">The text.</param>
     public CaretakerReply(string marked)

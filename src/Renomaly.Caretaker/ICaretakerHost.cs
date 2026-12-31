@@ -31,6 +31,13 @@ public interface ICaretakerHost
     ICaretakerTests? Tests { get; }
 
 #endif
+    /// <summary>
+    /// Says whether a question is one for this plugin. Asked only while another plugin with Caretaker runs too. It looks at
+    /// nothing but the words and changes nothing, because another plugin may answer.
+    /// </summary>
+    /// <param name="words">The question, as the player wrote it.</param>
+    CaretakerClaim Claim(string words);
+
     /// <summary>Answers a question.</summary>
     /// <param name="words">The question, as the player wrote it.</param>
     CaretakerReply To(string words);
@@ -39,7 +46,7 @@ public interface ICaretakerHost
     void Interrupt();
 
     /// <summary>Finds a crop by its name, for the player's favourite one.</summary>
-    /// <param name="name">What the player wrote, in small letters.</param>
+    /// <param name="name">What the player wrote, in small letters and with some names as one word, such as "oldworld figs". Best compared without spaces.</param>
     /// <returns>Its name in the plural, such as "Old World Figs", or null when the plugin knows no such crop.</returns>
     string? CropCalled(string name);
 
@@ -68,17 +75,20 @@ public interface ICaretakerHost
     void ForgetNews();
 }
 
-/// <summary>What the player chose for Caretaker and told him. The plugin keeps it, on the player's computer only.</summary>
+/// <summary>
+/// What the player chose for Caretaker and told him. The plugin keeps it, on the player's computer only, and gets what was
+/// changed in another one.
+/// </summary>
 public interface ICaretakerSettings : IMemoryKept
 {
-    /// <summary>Gets a value indicating whether he's shown. Without him only the bubble with the field for questions comes.</summary>
-    bool Shown { get; }
+    /// <summary>Gets or sets a value indicating whether he's shown. Without him only the bubble with the field for questions comes.</summary>
+    bool Shown { get; set; }
 
-    /// <summary>Gets a value indicating whether he brings reminders himself, in place of the pop-ups.</summary>
-    bool Brings { get; }
+    /// <summary>Gets or sets a value indicating whether he brings reminders himself, in place of the pop-ups.</summary>
+    bool Brings { get; set; }
 
-    /// <summary>Gets a value indicating whether he dresses up while one of the game's yearly events runs.</summary>
-    bool Outfits { get; }
+    /// <summary>Gets or sets a value indicating whether he dresses up while one of the game's yearly events runs.</summary>
+    bool Outfits { get; set; }
 
     /// <summary>Gets or sets how large he is, in percent of how he comes.</summary>
     int Size { get; set; }
@@ -88,6 +98,9 @@ public interface ICaretakerSettings : IMemoryKept
 
     /// <summary>Gets or sets a value indicating whether he stands there without his field for questions, until he's clicked.</summary>
     bool Quiet { get; set; }
+
+    /// <summary>Gets or sets when one of these was last changed, in milliseconds since 1970. Only the shared code sets it.</summary>
+    long ChangedAt { get; set; }
 
     /// <summary>Keeps what was changed.</summary>
     void Save();

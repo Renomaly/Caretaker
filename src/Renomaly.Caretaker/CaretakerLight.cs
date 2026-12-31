@@ -10,7 +10,7 @@ namespace Renomaly.Caretaker;
 /// little darker. A page says where its things are with <see cref="Spot"/>, which costs next to nothing while nothing is lit.
 /// </summary>
 /// <param name="look">How the plugin looks.</param>
-public sealed partial class CaretakerLight(ICaretakerLook look)
+public sealed partial class CaretakerLight(ICaretakerLook look) : ICaretakerLantern
 {
     // How long a spark flies, and when after the first one a thing begins to shine and does so fully, in seconds.
     private const float Flight = 0.5f, Reaches = 0.45f, Shines = 0.35f;
@@ -36,6 +36,21 @@ public sealed partial class CaretakerLight(ICaretakerLook look)
 
     /// <summary>Gets a value indicating whether something is lit.</summary>
     public bool Shows => all.Count > 0;
+
+    /// <inheritdoc/>
+    public IReadOnlyCollection<string> Lights => all.Keys;
+
+    /// <inheritdoc/>
+    public IReadOnlyList<string> Pointed => pointed;
+
+    /// <inheritdoc/>
+    public void DrawSparksOver(Vector2 flame)
+    {
+        if (all.Count > 0)
+        {
+            DrawSparks(ImGui.GetForegroundDrawList(), flame);
+        }
+    }
 
     /// <summary>Lights things up, if they aren't yet.</summary>
     /// <param name="keys">What the page calls them.</param>

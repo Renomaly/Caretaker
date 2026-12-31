@@ -8,6 +8,12 @@ namespace Renomaly.Caretaker;
 /// <content>The small parts of his bubble.</content>
 public sealed partial class CaretakerStage
 {
+    // Ends a window also after a fault in it, so that the fault stays his and the other windows are drawn as always.
+    private readonly struct Ending : IDisposable
+    {
+        public void Dispose() => ImGui.End();
+    }
+
     private void Rule(Vector2 at, float width) =>
         ImGui.GetWindowDrawList().AddLine(at, at + new Vector2(width, 0), ImGui.GetColorU32(Look.Border), Scale);
 

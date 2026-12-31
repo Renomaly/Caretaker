@@ -13,7 +13,7 @@ namespace Renomaly.Caretaker;
 /// (Renomaly, 2026-12-27: "Maybe its better if Caretaker pops out of the EstateKeeper window?"). The player can carry it
 /// anywhere, and it stays there. It comes only when it's called, and it never buys, enters, plants or travels by itself.
 /// </summary>
-public sealed partial class CaretakerStage : IDisposable
+public sealed partial class CaretakerStage : ICaretakerFigure
 {
     private const ImGuiWindowFlags Loose = ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoFocusOnAppearing
         | ImGuiWindowFlags.NoNav | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoDocking;
@@ -102,6 +102,11 @@ public sealed partial class CaretakerStage : IDisposable
     /// <summary>Gets the light of its lantern on the page.</summary>
     public CaretakerLight Light => light;
 
+    ICaretakerLantern ICaretakerFigure.Lantern => light;
+
+    /// <summary>Gets where its lantern's flame is on the screen.</summary>
+    public Vector2 Flame => place.Feet + art.Flame;
+
     private ICaretakerLook Look => host.Look;
 
     private static float Scale => ImGuiHelpers.GlobalScale;
@@ -188,6 +193,36 @@ public sealed partial class CaretakerStage : IDisposable
         host.Forget();
     }
 
+    /// <summary>Hops out of a window while it's still out beside another one.</summary>
+    /// <param name="face">Where its face is on the screen, in the window it goes to.</param>
+    public void ComeOver(Vector2 face)
+    {
+        Vanish();
+        Toggle(face);
+    }
+
+    /// <summary>It's gone at once, without a hop.</summary>
+    public void Vanish()
+    {
+        light.Clear();
+        light.Seek(false);
+        (phase, since, held, carried, flight, over) = (Phase.Home, 0, null, false, null, null);
+        (errand, visiting, alone, meets, reply, looking) = (null, false, false, false, null, null);
+        (typing, inField) = (false, false);
+        host.Forget();
+    }
+
+    /// <summary>Greets the player anew, because the plugin that gave its last answer is gone.</summary>
+    public void StartOver()
+    {
+        light.Clear();
+        (errand, reply, looking, asked) = (null, null, null, string.Empty);
+        if (phase == Phase.Here)
+        {
+            Greet();
+        }
+    }
+
     /// <summary>Tells where its face is in the window's header, which can change while it's out.</summary>
     /// <param name="face">The face's middle on the screen.</param>
     public void FaceIs(Vector2 face) => faceAt = face - host.Window.At;
@@ -245,6 +280,9 @@ public sealed partial class CaretakerStage : IDisposable
             DrawJoy();
         }
     }
+
+    /// <inheritdoc/>
+    public void Rest() => art.Tidy();
 
     public void Dispose() => art.Dispose();
 
@@ -463,7 +501,9 @@ public sealed partial class CaretakerStage : IDisposable
         Choose();
         using var style = ImRaii.PushStyle(ImGuiStyleVar.WindowPadding, Vector2.Zero).Push(ImGuiStyleVar.WindowBorderSize, 0f).Push(ImGuiStyleVar.WindowMinSize, Vector2.One);
         var stands = phase == Phase.Here && !carried && flight is null;
-        if (ImGui.Begin(figureWindow, Loose | ImGuiWindowFlags.NoBackground | (stands ? ImGuiWindowFlags.None : ImGuiWindowFlags.NoInputs)))
+        var open = ImGui.Begin(figureWindow, Loose | ImGuiWindowFlags.NoBackground | (stands ? ImGuiWindowFlags.None : ImGuiWindowFlags.NoInputs));
+        using var ends = default(Ending);
+        if (open)
         {
             if (stands)
             {
@@ -497,8 +537,6 @@ public sealed partial class CaretakerStage : IDisposable
 
             draw.PopClipRect();
         }
-
-        ImGui.End();
     }
 
     private void DrawFootShadow(ImDrawListPtr draw, Vector2 feet)
