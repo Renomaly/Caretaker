@@ -51,14 +51,15 @@ public sealed class GuestPlugin : IDalamudPlugin, ICaretakerHost, ICaretakerSett
     private readonly ITextureProvider textures;
     private readonly IPluginLog log;
     private readonly ICommandManager commands;
+    private readonly IObjectTable objects;
     private readonly WindowSystem windows = new("CaretakerGuest");
     private readonly GuestConfiguration configuration;
     private readonly GuestWindow window;
     private string? news;
 
-    public GuestPlugin(IDalamudPluginInterface pi, IFramework framework, ITextureProvider textures, IPluginLog log, ICommandManager commands)
+    public GuestPlugin(IDalamudPluginInterface pi, IFramework framework, ITextureProvider textures, IPluginLog log, ICommandManager commands, IObjectTable objects)
     {
-        (this.pi, this.framework, this.textures, this.log, this.commands) = (pi, framework, textures, log, commands);
+        (this.pi, this.framework, this.textures, this.log, this.commands, this.objects) = (pi, framework, textures, log, commands, objects);
         configuration = pi.GetPluginConfig() as GuestConfiguration ?? new GuestConfiguration();
         window = new GuestWindow(this);
         windows.AddWindow(window);
@@ -71,6 +72,15 @@ public sealed class GuestPlugin : IDalamudPlugin, ICaretakerHost, ICaretakerSett
     public CaretakerShare Caretaker { get; private set; }
 
     public int Likes { get; private set; }
+
+    /// <summary>
+    /// Gets which Caretaker is really loaded. The card asks its own DLL, while <see cref="CaretakerCard.Newest"/> was copied in
+    /// here when this plugin was built: they differ when the game still has an older DLL in memory.
+    /// </summary>
+    public static int Loaded { get; } = new CaretakerCard(string.Empty, string.Empty).Version;
+
+    /// <summary>Gets which Caretaker it tells the others it has, since it was last loaded.</summary>
+    public int Says { get; private set; }
 
     /// <summary>Gets or sets how many versions ahead of the real one it says it is.</summary>
     public int Ahead { get; set; }
@@ -92,6 +102,8 @@ public sealed class GuestPlugin : IDalamudPlugin, ICaretakerHost, ICaretakerSett
     public ICaretakerWindow? SetUp => null;
 
     public bool Busy => false;
+
+    public bool Away => objects.LocalPlayer?.OnlineStatus.RowId == 17;
 
     public bool HasNews => news is not null;
 
@@ -173,7 +185,7 @@ public sealed class GuestPlugin : IDalamudPlugin, ICaretakerHost, ICaretakerSett
         return new("Something went wrong in the pretend plugin.") { Unsure = true };
     }
 
-    public CaretakerReply Explain(string? tip, string? key) => new($"The pretend plugin explains: {Speech.Plain(tip ?? key ?? "nothing")}.") { Looks = false };
+    public CaretakerReply Explain(string? tip, string? key) => new($"The pretend plugin explains: {Speech.Plain((tip ?? key ?? "nothing").TrimEnd('.'))}.") { Looks = false };
 
     public void Forget()
     {
@@ -223,7 +235,13 @@ public sealed class GuestPlugin : IDalamudPlugin, ICaretakerHost, ICaretakerSett
         Caretaker.Tell(new($"Liked, {Likes} so far.") { Looks = false, Glad = true });
     }
 
-    private CaretakerShare Make() => new(this, textures, log, new DalamudWire(pi, framework), c => c with { Version = c.Version + Ahead, Protocol = c.Protocol + (OnlyNew ? 1 : 0), Oldest = c.Oldest + (OnlyNew ? 1 : 0) });
+    // What was set counts from the next load on, not from the moment it's changed.
+    private CaretakerShare Make()
+    {
+        var (ahead, only) = (Ahead, OnlyNew ? 1 : 0);
+        Says = Loaded + ahead;
+        return new(this, textures, log, new DalamudWire(pi, framework), c => c with { Version = c.Version + ahead, Protocol = c.Protocol + only, Oldest = c.Oldest + only });
+    }
 
     private void Draw()
     {
@@ -309,6 +327,12 @@ public sealed class GuestWindow(GuestPlugin plugin) : Window("Caretaker Guest###
         }
 
         ImGui.Separator();
+        ImGui.TextUnformatted($"Caretaker loaded: {GuestPlugin.Loaded}. Built with: {CaretakerCard.Newest}. Says it is: {plugin.Says}.");
+        if (GuestPlugin.Loaded != CaretakerCard.Newest)
+        {
+            ImGui.TextUnformatted("The game still has an older DLL in memory. Restart the game.");
+        }
+
         ImGui.TextUnformatted("Pretend to be another version, then load it again:");
         var (ahead, only) = (plugin.Ahead, plugin.OnlyNew);
         if (ImGui.SliderInt("Versions ahead", ref ahead, -1, 3))

@@ -48,7 +48,12 @@ public sealed partial class CaretakerStage
         var (pointed, him) = (pointedAt, onHim);
         (pointedAt, onHim) = (false, false);
         var back = wasAway && !host.Away;
-        wasAway = host.Away;
+        if (wasAway != host.Away)
+        {
+            wasAway = !wasAway;
+            log.Debug($"Caretaker: the player is {(wasAway ? "away" : "back")}.");
+        }
+
         if (phase != Phase.Here || carried || flight is not null || Unseen)
         {
             rest.Reset();
@@ -80,6 +85,7 @@ public sealed partial class CaretakerStage
         pastime.Next(busy || pats.Going || rest.Dozes || question.Length > 0 || settles && since < CaretakerMotion.SettleSeconds, reply is { Looks: true }, seconds);
         if (back && !busy && !pats.Going)
         {
+            log.Debug("Caretaker: he waves.");
             pastime.Wave();
         }
 

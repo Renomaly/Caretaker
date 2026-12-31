@@ -103,6 +103,34 @@ public class CaretakerOutfitTests
         Assert.True(face.Count > 20 && face.TrueForAll(c => tipped.Contains(c.At)), "Something on its face went up with the roof.");
     }
 
+    [Theory]
+    [InlineData(CaretakerSeason.Starlight, true)]
+    [InlineData(CaretakerSeason.Valentiones, true)]
+    [InlineData(CaretakerSeason.LittleLadies, true)]
+    [InlineData(CaretakerSeason.Rising, true)]
+    [InlineData(CaretakerSeason.Heavensturn, true)]
+    [InlineData(CaretakerSeason.Moonfire, true)]
+    [InlineData(CaretakerSeason.Hatching, false)]
+    [InlineData(CaretakerSeason.AllSaints, false)]
+    public void The_chimney_fits_beside_a_small_top_but_not_a_hat(CaretakerSeason season, bool fits)
+    {
+        CaretakerFigure figure = new(CaretakerFigureTests.Model(), Outfit(season));
+        Assert.Equal(fits, Shows(CaretakerSkits.Chimney(1.5f, 0)!));
+
+        // The Ninja's rabbit sits at the top, where only a bare roof has room.
+        Assert.Equal(Outfit(season).Taller == 0, Shows(CaretakerSkits.Of(CaretakerAct.Job, 30)!.Props!(1.5f)! with { Hand = null, Ground = null }));
+
+        bool Shows(CaretakerProps props)
+        {
+            Assert.NotNull(props.Head);
+            CaretakerPose still = new();
+            figure.Build(still, default, Scale);
+            var plain = figure.Corners.Length;
+            figure.Build(still, default, Scale, props);
+            return figure.Corners.Length > plain;
+        }
+    }
+
     [Fact]
     public void The_bubble_makes_room_for_its_ears()
     {

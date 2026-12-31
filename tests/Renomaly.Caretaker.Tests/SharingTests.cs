@@ -164,7 +164,7 @@ public class SharingTests
         var estate = game.Load("EstateKeeper");
         game.Seconds();
         estate.Share.Toggle(Face);
-        var curio = game.Load("Curio", c => c with { Version = 9 });
+        var curio = game.Load("Curio", c => c with { Version = CaretakerCard.Newest + 1 });
         game.Seconds(5);
         Assert.True(estate.Share.Shows);
         Assert.True(estate.Figure.IsOut);
@@ -276,6 +276,17 @@ public class SharingTests
         curio.Figure.Ask("Any mounts?");
         Assert.Equal("Two.", curio.Figure.Says);
         Assert.Empty(chroma.Did);
+    }
+
+    [Fact]
+    public void HeHearsWhetherThePlayerIsAway()
+    {
+        var (shows, _) = Showing();
+        Assert.False(shows.Figure.Away);
+        shows.Away = true;
+        Assert.True(shows.Figure.Away);
+        shows.Away = false;
+        Assert.False(shows.Figure.Away);
     }
 
     [Fact]

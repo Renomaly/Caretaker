@@ -122,6 +122,8 @@ internal sealed class PretendPlugin : ICaretakerHost, ICaretakerSettings, ICaret
 
     public bool Busy { get; set; }
 
+    public bool Away { get; set; }
+
     public bool HasNews => News is not null;
 
     public bool Shown { get; set; } = true;
@@ -236,6 +238,9 @@ internal sealed class PretendFigure(ICaretakerHost host) : ICaretakerFigure
 
     /// <summary>Gets or sets a value indicating whether it fails when it's drawn.</summary>
     public bool Fails { get; set; }
+
+    /// <summary>Gets a value indicating whether he hears that the player is away.</summary>
+    public bool Away => host.Away;
 
     /// <summary>Gets the plugin whose window he's beside.</summary>
     public string Beside => host.Name;
