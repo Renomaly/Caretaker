@@ -94,6 +94,9 @@ public enum CaretakerAct
 
     /// <summary>It twirls and comes out with what belongs to the player's new job.</summary>
     Job,
+
+    /// <summary>It waves to the player, who is back.</summary>
+    Wave,
 }
 
 /// <summary>What Caretaker does for a mood of his small talk.</summary>

@@ -83,6 +83,9 @@ public sealed class CaretakerPastime(Random? random = null)
         }
     }
 
+    /// <summary>The player is back after a while away, and he waves.</summary>
+    public void Wave() => Do(CaretakerAct.Wave);
+
     /// <summary>He's needed, so he stops at once and starts counting anew.</summary>
     public void Reset() => (Act, quiet, until, going, inspected) = (null, 0, null, 0, false);
 
