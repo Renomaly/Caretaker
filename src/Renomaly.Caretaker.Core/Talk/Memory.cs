@@ -51,7 +51,7 @@ public sealed partial class Memory(IMemoryKept kept, Func<string, string?> crop)
 
     private const string His = "Thavnairian Onion";
 
-    // What he was told last, until the player speaks of something else: "forget that" means this.
+    // What he was told or said about the player last, until they speak of something else: "forget that" means this.
     private Told told;
 
     private enum Told
@@ -59,6 +59,7 @@ public sealed partial class Memory(IMemoryKept kept, Func<string, string?> crop)
         Nothing,
         Name,
         Crop,
+        Everything,
     }
 
     private bool KnowsNothing => kept.CalledBy is null && kept.FavouriteCrop is null;
@@ -83,7 +84,14 @@ public sealed partial class Memory(IMemoryKept kept, Func<string, string?> crop)
 
         var plain = Kindly().Replace(words.Typed, string.Empty);
         return OfForgetting(plain, before) ?? OfName(text, plain) ?? OfCrop(plain) ?? (stands ? OfCorner(plain, words) : null)
-            ?? (WhatHeKnows().IsMatch(plain) ? new(File()) : null);
+            ?? (WhatHeKnows().IsMatch(plain) ? Recite(Told.Everything, File()) : null);
+    }
+
+    // He says what he knows, so "forget that" means it next (DalamudQA, 2026-12-31).
+    private MemoryReply Recite(Told what, string says)
+    {
+        told = what;
+        return new(says);
     }
 
     /// <summary>Reads the player's answer to "What shall I call you?".</summary>
@@ -99,7 +107,7 @@ public sealed partial class Memory(IMemoryKept kept, Func<string, string?> crop)
 
     private MemoryReply? OfForgetting(string plain, Told before)
     {
-        if (ForgetAll().IsMatch(plain))
+        if (ForgetAll().IsMatch(plain) || (before == Told.Everything && ForgetThat().IsMatch(plain)))
         {
             var nothing = KnowsNothing;
             (kept.CalledBy, kept.FavouriteCrop) = (null, null);
@@ -131,7 +139,7 @@ public sealed partial class Memory(IMemoryKept kept, Func<string, string?> crop)
     {
         if (WhatName().IsMatch(plain))
         {
-            return kept.CalledBy is { } known ? new($"{Speech.Plain(known)}, of course. It's on your key.") : new("You've never said. What shall I call you?", MemoryDoes.AsksName);
+            return kept.CalledBy is { } known ? Recite(Told.Name, $"{Speech.Plain(known)}, of course. It's on your key.") : new("You've never said. What shall I call you?", MemoryDoes.AsksName);
         }
 
         // From what was written, as a name keeps its capitals and accents.
@@ -155,7 +163,7 @@ public sealed partial class Memory(IMemoryKept kept, Func<string, string?> crop)
     {
         if (WhatCrop().IsMatch(plain))
         {
-            return kept.FavouriteCrop is { } known ? new($"{Speech.Plain(known)}. I never forget a good vegetable. Or a fruit.") : null;
+            return kept.FavouriteCrop is { } known ? Recite(Told.Crop, $"{Speech.Plain(known)}. I never forget a good vegetable. Or a fruit.") : null;
         }
 
         var match = MyCrop().Match(plain);

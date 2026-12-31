@@ -75,6 +75,38 @@ public class SharingTests
     }
 
     [Fact]
+    public void APluginKnowsWhetherHeStillSaysItsAnswer()
+    {
+        var (shows, other) = Showing();
+        foreach (var plugin in new[] { shows, other })
+        {
+            // Asked beside the other plugin's window, and told by a button.
+            var trip = new CaretakerReply("Off we go!");
+            plugin.Knows["Take me there"] = (CaretakerClaim.Sure, () => trip);
+            var beside = plugin == shows ? other : shows;
+            beside.Share.Toggle(Face);
+            Assert.False(plugin.Share.Says(trip));
+            Shower().Ask("Take me there");
+            Later();
+            Assert.True(plugin.Share.Says(trip));
+            Assert.False(beside.Share.Says(trip));
+            Assert.False(plugin.Share.Says(new CaretakerReply("Off we go!")));
+            Shower().Ask("Something else");
+            Later();
+            Assert.False(plugin.Share.Says(trip));
+            plugin.Share.Tell(trip);
+            Later();
+            Assert.True(plugin.Share.Says(trip));
+            Shower().Leave();
+            Later();
+            Assert.False(plugin.Share.Says(trip));
+            plugin.Knows.Clear();
+        }
+
+        Assert.Empty(game.Troubles);
+    }
+
+    [Fact]
     public void OneAnswersForAll()
     {
         var (curio, estate) = Two();
@@ -231,7 +263,7 @@ public class SharingTests
     [Fact]
     public void APluginThatIsTooOldIsLeftOutAndSaysSo()
     {
-        var curio = game.Load("Curio", c => c with { Version = 5, Protocol = 4, Oldest = 3 }).Know("Any mounts?", "Two.");
+        var curio = game.Load("Curio", c => c with { Version = CaretakerCard.Newest + 1, Protocol = 4, Oldest = 3 }).Know("Any mounts?", "Two.");
         var chroma = game.Load("ChromaLink").Know("Any mounts?", "Pink ones.");
         game.Seconds(2);
         Assert.True(curio.Share.Shows);

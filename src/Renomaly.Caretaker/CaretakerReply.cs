@@ -50,6 +50,9 @@ public sealed record CaretakerReply(Speech Says)
     /// <summary>Gets the internal name of the plugin that gives this answer, or null for the one that shows him.</summary>
     public string? From { get; init; }
 
+    /// <summary>Gets the number the plugin that gave it knows it by, or 0 for one of this plugin's own.</summary>
+    internal int Number { get; init; }
+
     /// <summary>Initializes a new instance of the <see cref="CaretakerReply"/> class from a text with its names between stars.</summary>
     /// <param name="marked">The text.</param>
     public CaretakerReply(string marked)
