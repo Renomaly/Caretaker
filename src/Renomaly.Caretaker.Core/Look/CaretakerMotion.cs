@@ -64,6 +64,36 @@ public enum CaretakerAct
 
     /// <summary>It has settled in its own corner.</summary>
     Corner,
+
+    /// <summary>It blows on its lantern: the flame dips and flares up again.</summary>
+    Lantern,
+
+    /// <summary>It pulls its roof over its eyes and peeks out.</summary>
+    Peekaboo,
+
+    /// <summary>It's shy after a compliment, and hides behind its lantern.</summary>
+    Shy,
+
+    /// <summary>It was shaken while it was carried, and wobbles.</summary>
+    Dizzy,
+
+    /// <summary>It sneezes, and its roof jumps.</summary>
+    Sneeze,
+
+    /// <summary>It inspects its answer, and nods gravely.</summary>
+    Inspect,
+
+    /// <summary>It polishes its lucky star.</summary>
+    Star,
+
+    /// <summary>It waters a plant.</summary>
+    Water,
+
+    /// <summary>It holds up a key, then a sign that says "SOLD".</summary>
+    Sold,
+
+    /// <summary>It twirls and comes out with what belongs to the player's new job.</summary>
+    Job,
 }
 
 /// <summary>What Caretaker does for a mood of his small talk.</summary>
@@ -77,6 +107,7 @@ public static class CaretakerActs
         ChatMood.Comfort => CaretakerAct.Comfort,
         ChatMood.Pat => CaretakerAct.Pat,
         ChatMood.Scarf => CaretakerAct.Scarf,
+        ChatMood.Shy => CaretakerAct.Shy,
         _ => null,
     };
 }
@@ -93,6 +124,9 @@ public readonly record struct CaretakerCue(CaretakerAct Act)
 
     /// <summary>Gets a value indicating whether the page is on its right, seen by the player. It's usually on its left.</summary>
     public bool PageOnRight { get; init; }
+
+    /// <summary>Gets the game's number for the job that it strikes a pose for, with <see cref="CaretakerAct.Job"/>.</summary>
+    public int Job { get; init; }
 
     /// <summary>Gets how fast it's carried across the screen, in the model's units a second. The lantern swings by it.</summary>
     public float Speed { get; init; }
@@ -121,6 +155,9 @@ public sealed class CaretakerMotion
 
     // When the small bounce of that begins and ends.
     private const float BounceFrom = 0.13f, BounceTo = 0.41f;
+
+    // How long it reads the page before it takes its hand to its chin.
+    private const float Reads = 1.1f;
 
     private const float Step = 1 / 60f;
     private const float Beat = 0.4f;
@@ -155,6 +192,7 @@ public sealed class CaretakerMotion
 
     private CaretakerPose soft = Rest;
     private CaretakerAct act;
+    private int job;
     private float since;
     private float untilBlink = 2.6f;
     private int blinks;
@@ -163,8 +201,18 @@ public sealed class CaretakerMotion
     private float? handAt;
     private float left;
 
+    // How long its chimney has been there, 0 for not at all, and how long it has known the answer since.
+    private float chimney;
+    private float known;
+
     /// <summary>Gets how it stands now.</summary>
     public CaretakerPose Pose { get; private set; } = Rest;
+
+    /// <summary>Gets what it has with it now, or null for nothing but its lantern. It's made anew each time, so ask once for a picture.</summary>
+    public CaretakerProps? Props =>
+        CaretakerSkits.Of(act, job) is { Props: { } props } skit && since < skit.Seconds ? props(since)
+        : chimney > 0 ? CaretakerSkits.Chimney(chimney, known)
+        : null;
 
     /// <summary>Gets how long it has been doing what it does, in seconds.</summary>
     public float Since => since;
@@ -174,9 +222,9 @@ public sealed class CaretakerMotion
     /// <param name="seconds">How long ago it moved last.</param>
     public void Move(in CaretakerCue cue, float seconds)
     {
-        if (cue.Act != act)
+        if (cue.Act != act || cue.Job != job)
         {
-            (act, since) = (cue.Act, 0);
+            (act, job, since) = (cue.Act, cue.Job, 0);
         }
 
         // In equal steps, or the swing would depend on how fast the game runs. After a long stop it doesn't catch up.
@@ -193,13 +241,15 @@ public sealed class CaretakerMotion
     /// <param name="cue">What it does.</param>
     public void Settle(in CaretakerCue cue)
     {
-        (act, since, hang, swinging) = (cue.Act, TwirlSeconds, 0, 0);
+        (act, job, since, hang, swinging) = (cue.Act, cue.Job, TwirlSeconds, 0, 0);
+        (chimney, known) = (0, 0);
         soft = Target(cue);
         Pose = act == CaretakerAct.TipRoof ? Tipped : soft;
     }
 
     private void Advance(in CaretakerCue cue)
     {
+        Smoke();
         var target = Target(cue);
         untilBlink -= Step;
         if (untilBlink < 0)
@@ -230,6 +280,22 @@ public sealed class CaretakerMotion
         Pose = Hop(soft with { Swing = Math.Clamp(hang, -28, 28) });
     }
 
+    // The chimney comes up while it thinks. With the answer it smokes once more, and goes.
+    private void Smoke()
+    {
+        if (act == CaretakerAct.Think)
+        {
+            // It starts anew when it thinks again.
+            chimney = known > 0 ? 0 : chimney;
+            known = 0;
+            chimney += since > CaretakerSkits.ChimneyFrom ? Step : 0;
+        }
+        else if (chimney > 0)
+        {
+            (chimney, known) = known + Step < CaretakerSkits.ChimneyStays && act is not (CaretakerAct.Carried or CaretakerAct.Jump) ? (chimney + Step, known + Step) : (0, 0);
+        }
+    }
+
     /// <summary>How much of the way is gone in one step, for how quickly it goes.</summary>
     private static float Share(float quick) => 1 - MathF.Exp(-Step * quick);
 
@@ -243,7 +309,7 @@ public sealed class CaretakerMotion
         CaretakerAct.Settle => Straighten(),
         CaretakerAct.Carried => Hanging with { Say = cue.Say, Tilt = Math.Clamp(cue.Speed * 1.6f, -14, 14), Spin = Math.Clamp(cue.Speed * 2.5f, -30, 30) - 6 },
         CaretakerAct.Listen => Listening,
-        CaretakerAct.Think => Search(cue.PageOnRight),
+        CaretakerAct.Think => since < Reads ? Search(cue.PageOnRight) : CaretakerSkits.Pondering(since - Reads),
         CaretakerAct.Talk => ((int)(since / 0.67f) % 2 == 0 ? Talking : TalkingOn) with { Say = cue.Say },
         CaretakerAct.Show => (cue.PageOnRight ? ShowingRight : Showing) with { Say = cue.Say },
         CaretakerAct.Delight => Glad,
@@ -256,8 +322,17 @@ public sealed class CaretakerMotion
         CaretakerAct.Corner => Cosy(cue.Pointer),
         CaretakerAct.TipRoof => Tip() with { Say = cue.Say },
         CaretakerAct.Unsure => ((int)(since / 1.33f) % 2 == 0 ? Shrugging : Shrugging with { HandL = new(-3.1f, -1.5f, 2.2f), Look = new(0.05f, 0), Tilt = -4 }) with { Say = cue.Say },
+        _ when CaretakerSkits.Of(act, job) is { } skit => Play(skit, cue.Say),
+        CaretakerAct.Job => Glad with { Say = cue.Say },
         _ => Watch(cue.Pointer),
     };
+
+    // Its words come first where the act has its mouth open too.
+    private CaretakerPose Play(CaretakerSkit skit, float say)
+    {
+        var pose = skit.Pose(since);
+        return pose with { Say = Math.Max(pose.Say, say) };
+    }
 
     /// <summary>It follows the pointer with its eyes, its head and a little with its body.</summary>
     private static CaretakerPose Watch(Vector2? pointer)
@@ -322,6 +397,12 @@ public sealed class CaretakerMotion
         if (act == CaretakerAct.Delight && since < TwirlSeconds)
         {
             return Around(pose, since / TwirlSeconds, 1.1f);
+        }
+
+        if (act == CaretakerAct.Job && CaretakerSkits.Of(act, job) is not null)
+        {
+            var part = Math.Clamp((since - CaretakerSkits.TwirlFrom) / CaretakerSkits.TwirlSeconds, 0, 1);
+            return pose with { Spin = pose.Spin + (360 * part * part * (3 - (2 * part))) };
         }
 
         if (act == CaretakerAct.Settle && since is > BounceFrom and < BounceTo)

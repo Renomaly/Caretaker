@@ -362,6 +362,11 @@ public sealed partial class CaretakerStage : ICaretakerFigure
             return new CaretakerCue(hop.Time < FlightSeconds * 0.7f ? CaretakerAct.Jump : CaretakerAct.Fall);
         }
 
+        if (Look.Moving && settles && shake.Dizzy && !typing && since < CaretakerSkits.Seconds(CaretakerAct.Dizzy))
+        {
+            return new CaretakerCue(CaretakerAct.Dizzy) { Say = Mouth };
+        }
+
         if (Look.Moving && settles && since < CaretakerMotion.SettleSeconds && !typing)
         {
             return new CaretakerCue(CaretakerAct.Settle);
@@ -373,7 +378,7 @@ public sealed partial class CaretakerStage : ICaretakerFigure
         }
 
         var act = typing ? CaretakerAct.Listen : looking is null && Feeling is { } feels ? feels : Act();
-        return new CaretakerCue(act) { Pointer = Look.Moving ? Pointer() : null, Say = !Look.Moving ? 0 : Mouth > 0 ? Mouth : Mutters, PageOnRight = place.PageOnRight };
+        return new CaretakerCue(act) { Job = act == CaretakerAct.Job && reply is { } now ? now.Job : 0, Pointer = Look.Moving ? Pointer() : null, Say = !Look.Moving ? 0 : Mouth > 0 ? Mouth : Mutters, PageOnRight = place.PageOnRight };
     }
 
     // Where the pointer is from its face. Its eyes look as far as they can when it's about a hand's width away.
@@ -517,7 +522,7 @@ public sealed partial class CaretakerStage : ICaretakerFigure
                 DrawFootShadow(draw, feet + new Vector2(motion.Pose.Aside * unit, 0));
             }
 
-            art.Draw(draw, motion.Pose, feet, unit * size);
+            art.Draw(draw, motion, feet, unit * size);
             if (carried && over is { } about && overFor >= Settles)
             {
                 DrawAsk(draw, about);

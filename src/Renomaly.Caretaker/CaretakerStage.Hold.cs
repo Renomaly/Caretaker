@@ -89,6 +89,7 @@ public sealed partial class CaretakerStage
             carried = true;
             (over, overFor, liftedFor, settles) = (null, 0, 0, false);
             lifts++;
+            shake.Reset();
             ImGuiP.ClearActiveID();
             light.Clear();
             light.Seek(true);
@@ -116,6 +117,7 @@ public sealed partial class CaretakerStage
         var io = ImGui.GetIO();
         var now = io.DeltaTime > 0 ? io.MouseDelta.X / io.DeltaTime / (CaretakerPlace.Unit * Own) : 0;
         speed += (now - speed) * Math.Min(1, io.DeltaTime * 14);
+        shake.Follow(speed, io.DeltaTime);
         held = Look.Moving ? Vector2.Lerp(hold, Hat * Own, Math.Min(1, io.DeltaTime * 12)) : Hat * Own;
 
         liftedFor += io.DeltaTime;

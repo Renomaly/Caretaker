@@ -50,7 +50,8 @@ internal sealed class ReplyBook
         .With("crop", reply.Crop)
         .With("hint", reply.Hint)
         .With("note", reply.Note)
-        .With("mood", reply.Mood?.ToString());
+        .With("mood", reply.Mood?.ToString())
+        .With("job", reply.Job == 0 ? null : reply.Job);
     }
 
     /// <summary>Does what another plugin asks for by its name.</summary>
@@ -116,6 +117,7 @@ internal sealed class ReplyBook
             Unsure = from.Is("unsure"),
             Glad = from.Is("glad"),
             Mood = from.One<CaretakerAct>("mood"),
+            Job = from.Number("job") is null ? 0 : from.Whole("job"),
             Crop = from.Number("crop") is null ? null : from.Whole("crop"),
             Hint = from.Words("hint"),
             Note = from.Words("note"),
