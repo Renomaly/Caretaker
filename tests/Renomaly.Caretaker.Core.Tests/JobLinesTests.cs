@@ -34,6 +34,15 @@ public class JobLinesTests
     [InlineData(44)]
     public void AnyOtherHasTheGeneralOne(int job) => Assert.Equal("Changed and ready. Very smart.", JobLines.For(job)[0]);
 
+    // Until the game has them, nobody can be one, and their lines wait.
+    [Fact]
+    public void EvercoldsJobsHaveTheirsReady()
+    {
+        Assert.Equal(["Bastion", "Zephyr"], JobLines.Coming.Keys);
+        Assert.All(JobLines.Coming.Values, l => Assert.Equal(3, l.Length));
+        Assert.Empty(JobLines.Coming.Values.SelectMany(l => l).Intersect(JobLines.Known.SelectMany(JobLines.For)));
+    }
+
     [Fact]
     public void NeverSaysTheSameTwiceInARow()
     {

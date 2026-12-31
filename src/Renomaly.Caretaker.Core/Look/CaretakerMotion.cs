@@ -49,6 +49,36 @@ public enum CaretakerAct
 
     /// <summary>It tips its roof like a hat, with a bow.</summary>
     TipRoof,
+
+    /// <summary>It has dozed off: its eyes are closed, and its lantern burns low.</summary>
+    Doze,
+
+    /// <summary>It was woken, with a start.</summary>
+    Wake,
+
+    /// <summary>It's patted on the head, and leans into that.</summary>
+    Pat,
+
+    /// <summary>It straightens its scarf, after a compliment.</summary>
+    Scarf,
+
+    /// <summary>It has settled in its own corner.</summary>
+    Corner,
+}
+
+/// <summary>What Caretaker does for a mood of his small talk.</summary>
+public static class CaretakerActs
+{
+    /// <summary>Gets what he does while he says it, or null for as always.</summary>
+    /// <param name="mood">How he says it.</param>
+    public static CaretakerAct? Of(ChatMood mood) => mood switch
+    {
+        ChatMood.Dance => CaretakerAct.Dance,
+        ChatMood.Comfort => CaretakerAct.Comfort,
+        ChatMood.Pat => CaretakerAct.Pat,
+        ChatMood.Scarf => CaretakerAct.Scarf,
+        _ => null,
+    };
 }
 
 /// <summary>What moves Caretaker at this moment.</summary>
@@ -115,6 +145,14 @@ public sealed class CaretakerMotion
     private static readonly CaretakerPose Comforting = Rest with { HandL = new(-0.55f, -2.15f, 2.2f), ElbowL = new(-2.75f, -1.1f, 1.7f), Look = new(0, -0.05f), Open = 0.8f, Smile = 0.4f, Wide = 0.8f, Tilt = 9, Nod = 7, Light = 1.4f };
     private static readonly CaretakerPose Tipping = Rest with { ElbowL = new(-3.7f, -1.3f, 3.6f), Smile = 1.3f, Wide = 1.05f, Tilt = -5, Spin = -14, Light = 1.5f, Hold = 1 };
 
+    // Approved by Renomaly as pictures (2026-12-31).
+    private static readonly CaretakerPose Dozing = Rest with { HandL = new(-2.35f, -0.85f, 0.75f), ElbowL = new(-2.2f, -0.35f, 1.75f), HandR = new(3.15f, -1.5f, 3.25f), ElbowR = new(2.35f, -0.7f, 2f), Open = 0.1f, Smile = 0.5f, Wide = 0.7f, Tilt = 9, Nod = 13, Turn = 6, Light = 0, Stretch = 0.965f };
+    private static readonly CaretakerPose Breathing = Dozing with { HandL = new(-2.35f, -0.85f, 0.85f), ElbowL = new(-2.2f, -0.35f, 1.8f), Tilt = 12, Nod = 16, Stretch = 1, Say = 0.2f };
+    private static readonly CaretakerPose Startled = Rest with { HandL = new(-3.2f, -1, 3.3f), ElbowL = new(-2.8f, -0.5f, 2.5f), HandR = new(3.55f, -1.4f, 4.2f), ElbowR = new(2.7f, -0.6f, 2.8f), Look = new(0.05f, 0.08f), Open = 1.12f, Wide = 0.7f, Say = 0.45f, Tilt = -7, Nod = -5, Light = 1.9f, Stretch = 1.05f, Up = 0.25f };
+    private static readonly CaretakerPose Patted = Rest with { HandL = new(-1.9f, -1.6f, 1.35f), ElbowL = new(-2.45f, -0.6f, 1.6f), HandR = new(3.4f, -1.5f, 3.35f), ElbowR = new(2.5f, -0.6f, 2.2f), Happy = true, Smile = 1.5f, Wide = 1.1f, Tilt = 10, Nod = 9, Light = 1.9f, Stretch = 0.93f };
+    private static readonly CaretakerPose Straightening = Rest with { HandL = new(-1.15f, -2.2f, 2.75f), ElbowL = new(-2.8f, -1.2f, 1.9f), Look = new(0.2f, -0.16f), Open = 0.85f, Smile = 1.3f, Wide = 0.8f, Tilt = -7, Turn = 12, Nod = 7, Light = 1.6f };
+    private static readonly CaretakerPose Settled = Rest with { HandL = new(-1.5f, -1.9f, 1.1f), ElbowL = new(-2.55f, -0.7f, 1.35f), HandR = new(3.15f, -1.6f, 3.3f), ElbowR = new(2.4f, -0.7f, 1.95f), Look = new(-0.05f, -0.04f), Open = 0.72f, Smile = 1.35f, Wide = 1.05f, Tilt = 5, Nod = 3, Light = 1.6f, Stretch = 0.92f, Spin = -16 };
+
     private CaretakerPose soft = Rest;
     private CaretakerAct act;
     private float since;
@@ -176,7 +214,7 @@ public sealed class CaretakerMotion
             target = target with { Open = 0.1f };
         }
 
-        soft = CaretakerPose.Between(soft, target, Share(13), Share(26));
+        soft = CaretakerPose.Between(soft, target, Share(act == CaretakerAct.Doze ? 4 : 13), Share(act == CaretakerAct.Doze ? 6 : 26));
 
         var (sin, cos) = MathF.SinCos(soft.Spin * MathF.PI / 180);
         var hand = (soft.HandR.X * cos) - (soft.HandR.Y * sin);
@@ -211,6 +249,11 @@ public sealed class CaretakerMotion
         CaretakerAct.Delight => Glad,
         CaretakerAct.Dance => Dance() with { Say = cue.Say },
         CaretakerAct.Comfort => Comforting with { Say = cue.Say, Tilt = since % 2.6f < 1.3f ? 9 : 5 },
+        CaretakerAct.Doze => since % 4 < 2 ? Dozing : Breathing,
+        CaretakerAct.Wake => Startled,
+        CaretakerAct.Pat => (since % 0.9f < 0.45f ? Patted : Patted with { HandL = new(-1.9f, -1.6f, 1.45f), Tilt = -9, Nod = 8, Light = 2.1f, Stretch = 0.95f }) with { Say = cue.Say },
+        CaretakerAct.Scarf => (since % 0.8f < 0.4f ? Straightening : Straightening with { HandL = new(-1.15f, -2.2f, 2.5f), Tilt = -3 }) with { Say = cue.Say },
+        CaretakerAct.Corner => Cosy(cue.Pointer),
         CaretakerAct.TipRoof => Tip() with { Say = cue.Say },
         CaretakerAct.Unsure => ((int)(since / 1.33f) % 2 == 0 ? Shrugging : Shrugging with { HandL = new(-3.1f, -1.5f, 2.2f), Look = new(0.05f, 0), Tilt = -4 }) with { Say = cue.Say },
         _ => Watch(cue.Pointer),
@@ -226,6 +269,13 @@ public sealed class CaretakerMotion
 
         var (right, down) = (Math.Clamp(at.X, -1, 1), Math.Clamp(at.Y, -1, 1));
         return Rest with { Look = new(right * 0.32f, down * -0.26f), Turn = right * 30, Nod = down * 9, Spin = -10 + (right * 16) };
+    }
+
+    // Too comfortable to turn around for the pointer, it only follows that with its eyes and a little with its head.
+    private CaretakerPose Cosy(Vector2? pointer)
+    {
+        var pose = Settled with { Stretch = since % 4 < 2 ? 0.92f : 0.94f };
+        return pointer is { } at ? pose with { Look = new(Math.Clamp(at.X, -1, 1) * 0.28f, Math.Clamp(at.Y, -1, 1) * -0.2f), Turn = Math.Clamp(at.X, -1, 1) * 12 } : pose;
     }
 
     /// <summary>It turns to the page and reads it: down, then up again.</summary>

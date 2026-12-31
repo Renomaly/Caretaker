@@ -225,6 +225,26 @@ public static class JobLines
         ],
     };
 
+    /// <summary>
+    /// Gets the lines of jobs that aren't in the game yet, by their names. The game gives them their numbers when Evercold
+    /// comes out (23 February 2027): then they move up to the others.
+    /// </summary>
+    public static IReadOnlyDictionary<string, string[]> Coming { get; } = new Dictionary<string, string[]>
+    {
+        ["Bastion"] =
+        [
+            "Two shields. At last, someone who takes doors seriously.",
+            "Claws off the banister, please.",
+            "One shield for you, and one for the porch. How thoughtful.",
+        ],
+        ["Zephyr"] =
+        [
+            "Do ask your bird not to nest on my roof.",
+            "Whistle outside, please. The kettle gets confused.",
+            "No, we don't hang pictures with a crossbow.",
+        ],
+    };
+
     // For a class, and for a job that's newer than this list.
     private static readonly string[] AnyOther = ["Changed and ready. Very smart.", "New outfit, same excellent taste.", "Ah, a change of career. Very sensible."];
 

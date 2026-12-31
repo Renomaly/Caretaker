@@ -35,6 +35,14 @@ public interface ICaretakerHost
     /// <param name="words">The question, as the player wrote it.</param>
     CaretakerReply To(string words);
 
+    /// <summary>The player spoke with him about himself or themselves, which he answers without the plugin. "Yes" no longer goes on from the small talk before it.</summary>
+    void Interrupt();
+
+    /// <summary>Finds a crop by its name, for the player's favourite one.</summary>
+    /// <param name="name">What the player wrote, in small letters.</param>
+    /// <returns>Its name in the plural, such as "Old World Figs", or null when the plugin knows no such crop.</returns>
+    string? CropCalled(string name);
+
     /// <summary>Gets what he says when he's called.</summary>
     CaretakerReply Greeting();
 
@@ -60,8 +68,8 @@ public interface ICaretakerHost
     void ForgetNews();
 }
 
-/// <summary>What the player chose for Caretaker. The plugin keeps it.</summary>
-public interface ICaretakerSettings
+/// <summary>What the player chose for Caretaker and told him. The plugin keeps it, on the player's computer only.</summary>
+public interface ICaretakerSettings : IMemoryKept
 {
     /// <summary>Gets a value indicating whether he's shown. Without him only the bubble with the field for questions comes.</summary>
     bool Shown { get; }
@@ -80,9 +88,6 @@ public interface ICaretakerSettings
 
     /// <summary>Gets or sets a value indicating whether he stands there without his field for questions, until he's clicked.</summary>
     bool Quiet { get; set; }
-
-    /// <summary>Gets or sets where the player put his feet on the screen, or null for beside the window.</summary>
-    Vector2? At { get; set; }
 
     /// <summary>Keeps what was changed.</summary>
     void Save();
