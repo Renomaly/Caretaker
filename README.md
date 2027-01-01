@@ -23,6 +23,7 @@ Every plugin carries him, and the one with the newest Caretaker shows him. A plu
 - `Claim` in its host says whether a question is one for it. It mustn't change anything, because another plugin may answer.
 - What a button does stays in the plugin that gave the answer. The others only get a name for it.
 - Its header asks `Standing` whether he can be called, or which plugin needs an update first.
+- Without EstateKeeper installed, a clear question about homes or the lottery that no plugin claims gets one sentence that names it, once per conversation. So `Claim` is asked for those even when a plugin is alone, and must say `No` to what it doesn't know.
 - What the player chooses for him is kept by every plugin, and the last change counts for all.
 
 Plugins pass only text to each other, through Dalamud. A part that a version doesn't know is ignored. Raise `CaretakerCard.Newest` with everything that changes him. Raise `Speaks` and `Understands` only when older versions couldn't follow any more.
