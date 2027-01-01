@@ -107,12 +107,12 @@ public class CaretakerSizeTests
     [InlineData(1.6f, 1.6f)]
     public void ItsBubbleGrowsWithIt(float size, float bubble) => Assert.Equal(bubble, CaretakerPlace.BubbleFor(size, 300, Screen.Size, 1));
 
-    /// <summary>A long answer doesn't outgrow a small screen because Caretaker is large, and is never smaller than it was before.</summary>
+    /// <summary>A long answer doesn't outgrow a small screen because Caretaker is large, but stays readable.</summary>
     [Fact]
     public void ItsBubbleStaysWithinSmallScreens()
     {
         Assert.InRange(CaretakerPlace.BubbleFor(1.6f, 500, new(1280, 720), 1), 1.2f, 1.408f);
-        Assert.Equal(1, CaretakerPlace.BubbleFor(1.6f, 900, new(1280, 720), 1));
+        Assert.Equal(0.8f, CaretakerPlace.BubbleFor(1.6f, 900, new(1280, 720), 1));
         Assert.Equal(0.8f, CaretakerPlace.BubbleFor(0.6f, 900, new(1280, 720), 1));
     }
 
@@ -133,12 +133,59 @@ public class CaretakerSizeTests
                 var (from, paper) = (at - (new Vector2(366 * scale * bubble, tall) * corner), new Vector2(366 * scale * bubble, tall));
                 var words = $"{put}, {units} tall at {bubble}: {from} to {from + paper}";
                 Assert.True(from.Y >= -1 && from.Y + paper.Y <= 1081, words);
-
-                // At the largest scales there can be too little room on both sides, as there was before. It's as it comes then.
-                Assert.True((from.X >= -1 && from.X + paper.X <= 1921) || (scale >= 2 && bubble <= 1), words);
+                Assert.True(from.X >= -1 && from.X + paper.X <= 1921, words);
                 Assert.True(!place.BubbleBeside || (place.TailEnd(scale) < place.Feet.Y && place.TailEnd(scale) > place.Body(scale).From.Y), words);
             }
         }
+    }
+
+    /// <summary>
+    /// In a small game window the bubble had no room on either side of a large Caretaker, and words were cut off (Curio,
+    /// 2027-01-01). All of it is there now, next to Caretaker and not over it, wherever that stands.
+    /// </summary>
+    [Theory]
+    [InlineData(1024, 768)]
+    [InlineData(1090, 580)]
+    [InlineData(1280, 720)]
+    [InlineData(1920, 1080)]
+    public void TheBubbleIsNeverCutOffInSmallGameWindows(float wide, float high)
+    {
+        (Vector2 At, Vector2 Size) screen = (new(30, 20), new(wide, high));
+        List<string> faults = [];
+        for (var percent = CaretakerPlace.Smallest; percent <= CaretakerPlace.Largest; percent += CaretakerPlace.Notch)
+        {
+            var size = percent / 100f;
+            foreach (var units in new[] { 120f, 200, 300, 460 })
+            {
+                for (var x = 0f; x <= wide; x += 32)
+                {
+                    foreach (var y in new[] { 0, high / 2, high })
+                    {
+                        Check(new(30 + x, 20 + y), null);
+                        Check(null, (new(30 + x - 300, 20 + (y / 4)), new(600, high / 2)));
+                    }
+                }
+
+                void Check(Vector2? put, (Vector2 At, Vector2 Size)? window)
+                {
+                    var bubble = CaretakerPlace.BubbleAt(put, window, screen, 1, units, 0, size);
+                    var paper = new Vector2(366, units) * bubble;
+                    var place = CaretakerPlace.Find(put, window, screen, 1, paper.Y, 0, size, bubble);
+                    var (at, corner) = place.Bubble(1);
+                    var from = at - (paper * corner);
+                    var (left, right) = place.Body(1);
+                    var inside = from.X >= 29 && from.X + paper.X <= 31 + wide && from.Y >= 19 && from.Y + paper.Y <= 21 + high;
+                    var stands = left.X >= 29 && right.X <= 31 + wide && left.Y >= 19 && right.Y <= 21 + high;
+                    var clear = !place.BubbleBeside || from.X >= right.X || from.X + paper.X <= left.X;
+                    if (!inside || !stands || !clear || bubble < CaretakerPlace.LeastBubble)
+                    {
+                        faults.Add($"{percent}%, put {put}, window {window}, {units} tall at {bubble}: bubble {from} to {from + paper}, body {left} to {right}");
+                    }
+                }
+            }
+        }
+
+        Assert.True(faults.Count == 0, $"{faults.Count} faults, such as {string.Join("; ", faults.Take(3))}");
     }
 
     [Fact]
