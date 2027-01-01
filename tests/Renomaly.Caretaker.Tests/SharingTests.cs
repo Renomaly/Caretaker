@@ -164,7 +164,7 @@ public class SharingTests
         var estate = game.Load("EstateKeeper");
         game.Seconds();
         estate.Share.Toggle(Face);
-        var curio = game.Load("Curio", c => c with { Version = 9 });
+        var curio = game.Load("Curio", c => c with { Version = CaretakerCard.Newest + 1 });
         game.Seconds(5);
         Assert.True(estate.Share.Shows);
         Assert.True(estate.Figure.IsOut);

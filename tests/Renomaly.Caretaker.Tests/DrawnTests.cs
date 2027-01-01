@@ -68,6 +68,20 @@ public sealed unsafe class DrawnTests : IDisposable
         Assert.Empty(game.Troubles);
     }
 
+    /// <summary>Pop-ups keep clear of him when the player called him too, and not only when he came with a reminder.</summary>
+    [DrawnFact]
+    public void HeSaysWhatHeCoversWheneverHeIsOut()
+    {
+        Assert.Null(curio.Share.Covers);
+        curio.Share.Toggle(curio.At + new Vector2(300, 20));
+        Frames(120);
+        var him = Him("curio");
+        Assert.True(curio.Share.Covers is var (from, to) && from.X < to.X && from.Y < to.Y && him.X < to.X, $"He's at {him} and covers {curio.Share.Covers}.");
+        curio.Share.Toggle(curio.At + new Vector2(300, 20));
+        Frames(240);
+        Assert.Null(curio.Share.Covers);
+    }
+
     [DrawnFact]
     public void HeGoesWithTheWindowHeIsBeside()
     {
