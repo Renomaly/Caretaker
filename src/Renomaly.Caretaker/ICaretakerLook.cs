@@ -37,4 +37,12 @@ public interface ICaretakerLook
     /// </summary>
     /// <param name="face">The typeface.</param>
     IDisposable Push(CaretakerFace face);
+
+    /// <summary>
+    /// The same for a bubble that's larger or smaller. A plugin passes this on to its <see cref="CaretakerFonts"/> too, or to
+    /// <see cref="CaretakerSizedFonts"/> when it has files of its own. Without that, his letters are stretched and look soft.
+    /// </summary>
+    /// <param name="face">The typeface.</param>
+    /// <param name="size">How large the bubble is, 1 for as it comes.</param>
+    IDisposable Push(CaretakerFace face, float size) => Push(face);
 }

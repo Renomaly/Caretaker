@@ -34,6 +34,8 @@ Plugins pass only text to each other, through Dalamud. A part that a version doe
 
 His bubble looks the same in every plugin and beside every window. `CaretakerColours` has its colours and `CaretakerFonts` its typefaces, which a plugin makes once, passes on through `ICaretakerLook.Push`, and disposes of. `ICaretakerLook` holds nothing else but whether pictures move.
 
+His bubble is as large as he is, down to 80%, where its words can still be read, and no larger than there's room for. So that its letters stay sharp, a plugin passes on both forms of `ICaretakerLook.Push`, to `CaretakerFonts`, or to `CaretakerSizedFonts` when it has the same typefaces already.
+
 Players pick the bubble's colour from a small set, and it counts in every plugin like their other choices. A plugin keeps it as `Colour`, draws `CaretakerSwatches` in its settings, and gives what was picked to `CaretakerShare.Paint`.
 
 ## His little acts

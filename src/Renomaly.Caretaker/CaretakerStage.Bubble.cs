@@ -186,14 +186,14 @@ public sealed partial class CaretakerStage
         (typing, inField) = (false, false);
         if (shown <= 0.02f || reply is not { } now || carried || flight is not null)
         {
-            bubbleTall = carried ? bubbleTall : 0;
+            paperTall = carried ? paperTall : 0;
             return;
         }
 
         // What comes after the words slides in once they're said.
         var more = looking is not null ? 0 : Look.Moving ? Math.Clamp((speaking - now.Says.Seconds - 0.1f) / 0.25f, 0, 1) : 1;
         more = more * more * (3 - (2 * more));
-        var measure = new CaretakerPen(Look, ImGui.GetForegroundDrawList(), Vector2.Zero);
+        var measure = new CaretakerPen(Look, ImGui.GetForegroundDrawList(), Vector2.Zero, bubbleSize);
         var lines = Break(measure, now.Says);
         var head = (asked.Length > 0 ? AskedLine + 5 : 0) + (looking is null ? lines.Count * SpeechLine : 32);
         var foot = MoreTall(measure, now);
@@ -201,10 +201,10 @@ public sealed partial class CaretakerStage
         var asks = rolled * rolled * (3 - (2 * rolled));
         var tall = MathF.Round(PadY + head + (foot * more) + (Field * asks) + PadY + 2);
         var wide = CaretakerPlace.BubbleWide;
-        bubbleTall = (PadY + head + foot + (Field * asks) + PadY) * Scale;
+        paperTall = PadY + head + foot + (Field * asks) + PadY;
         var (corner, side) = Unseen ? place.Alone(Scale) : place.Bubble(Scale);
 
-        var size = new Vector2(wide, tall) * Scale;
+        var size = new Vector2(wide, tall) * Words;
         var from = Vector2.Round(corner - (size * side));
         ImGui.SetNextWindowPos(from, ImGuiCond.Always);
         ImGui.SetNextWindowSize(size, ImGuiCond.Always);
@@ -222,7 +222,7 @@ public sealed partial class CaretakerStage
             // A click beside the buttons would take the keyboard from the field, and what's typed next would go to the game's
             // chat (DalamudQA, 2026-12-30).
             var kept = had && ImGui.IsWindowHovered() && ImGui.IsMouseClicked(ImGuiMouseButton.Left);
-            var pen = new CaretakerPen(Look, draw, from);
+            var pen = new CaretakerPen(Look, draw, from, bubbleSize);
             var y = PadY;
             if (asked.Length > 0)
             {
@@ -256,7 +256,7 @@ public sealed partial class CaretakerStage
             {
                 using var fade = ImRaii.PushStyle(ImGuiStyleVar.Alpha, asks);
                 draw.PushClipRect(from, from + size, true);
-                DrawQuestion(draw, from + new Vector2(FieldEdge * Scale, size.Y - ((FieldTall + FieldEdge) * asks * Scale)), new Vector2(wide - (2 * FieldEdge), FieldTall) * Scale, asks >= 1 && phase == Phase.Here);
+                DrawQuestion(draw, from + new Vector2(FieldEdge * Words, size.Y - ((FieldTall + FieldEdge) * asks * Words)), new Vector2(wide - (2 * FieldEdge), FieldTall) * Words, asks >= 1 && phase == Phase.Here);
                 draw.PopClipRect();
                 focusField |= kept && !inField && !ImGui.IsAnyItemHovered();
             }
@@ -272,9 +272,9 @@ public sealed partial class CaretakerStage
     private void DrawPaper(ImDrawListPtr draw, Vector2 from, Vector2 size)
     {
         var to = from + size;
-        var round = 18 * Scale;
+        var round = 18 * Words;
         var (fill, edge) = (ImGui.GetColorU32(Paint.Surface), ImGui.GetColorU32(Paint.Border));
-        var thick = 1.5f * Scale;
+        var thick = 1.5f * Words;
         DrawShadow(draw, from, to, round, 0.9f);
 
         // It goes a little over its own size as it pops up.
@@ -292,17 +292,17 @@ public sealed partial class CaretakerStage
         {
             var x = place.Mirrored ? to.X : from.X;
             var way = place.Mirrored ? 1 : -1;
-            var y = Math.Clamp(place.TailEnd(Scale) - (34 * Scale), from.Y + round, Math.Max(from.Y + round, to.Y - round - (30 * Scale)));
-            (a, b, tip) = (new Vector2(x, y), new Vector2(x, y + (30 * Scale)), new Vector2(x + (way * 20 * Scale), y + (34 * Scale)));
-            (bendA, bendB) = (new Vector2(x + (way * 8 * Scale), y + (22 * Scale)), new Vector2(x + (way * 6 * Scale), y + (34 * Scale)));
+            var y = Math.Clamp(place.TailEnd(Scale) - (34 * Words), from.Y + round, Math.Max(from.Y + round, to.Y - round - (30 * Words)));
+            (a, b, tip) = (new Vector2(x, y), new Vector2(x, y + (30 * Words)), new Vector2(x + (way * 20 * Words), y + (34 * Words)));
+            (bendA, bendB) = (new Vector2(x + (way * 8 * Words), y + (22 * Words)), new Vector2(x + (way * 6 * Words), y + (34 * Words)));
         }
         else
         {
             // Under it, over the head.
-            var x = place.Mirrored ? to.X - (54 * Scale) : from.X + (54 * Scale);
+            var x = place.Mirrored ? to.X - (54 * Words) : from.X + (54 * Words);
             var way = place.Mirrored ? -1 : 1;
-            (a, b, tip) = (new Vector2(x, to.Y), new Vector2(x + (way * 30 * Scale), to.Y), new Vector2(x - (way * 2 * Scale), to.Y + (21 * Scale)));
-            (bendA, bendB) = (new Vector2(x + (way * 4 * Scale), to.Y + (12 * Scale)), new Vector2(x + (way * 22 * Scale), to.Y + (17 * Scale)));
+            (a, b, tip) = (new Vector2(x, to.Y), new Vector2(x + (way * 30 * Words), to.Y), new Vector2(x - (way * 2 * Words), to.Y + (21 * Words)));
+            (bendA, bendB) = (new Vector2(x + (way * 4 * Words), to.Y + (12 * Words)), new Vector2(x + (way * 22 * Words), to.Y + (17 * Words)));
         }
 
         // Over the bubble's edge, so the edge goes round both.
@@ -332,7 +332,7 @@ public sealed partial class CaretakerStage
         for (var i = 0; i < 3; i++)
         {
             var up = Math.Max(0, MathF.Sin((time * 9) - (i * 0.9f))) * 6;
-            draw.AddCircleFilled(at + (new Vector2(5 + (i * 17), -up) * Scale), 4.5f * Scale, ImGui.GetColorU32(Paint.IsLight ? Paint.Of(Tone.Good) : new Vector4(0.576f, 0.933f, 0.776f, 1)), 20);
+            draw.AddCircleFilled(at + (new Vector2(5 + (i * 17), -up) * Words), 4.5f * Words, ImGui.GetColorU32(Paint.IsLight ? Paint.Of(Tone.Good) : new Vector4(0.576f, 0.933f, 0.776f, 1)), 20);
         }
     }
 
@@ -351,7 +351,7 @@ public sealed partial class CaretakerStage
 
     private (CaretakerReply? Reply, float Scale, List<SpokenLine> Lines) broken = (null, 0, []);
 
-    /// <summary>Breaks its words into lines, by the widths they really have.</summary>
+    /// <summary>Breaks its words into lines, by the widths they really have. They stay as they are while the bubble grows with it.</summary>
     private List<SpokenLine> Break(CaretakerPen pen, Speech speech)
     {
         if (ReferenceEquals(broken.Reply, reply) && broken.Scale == Scale)
@@ -494,7 +494,7 @@ public sealed partial class CaretakerStage
                 y += TallOf(pen, now.Rows[i]);
                 if (i < now.Rows.Count - 1)
                 {
-                    Rule(pen.At(PadX, y), Room * Scale);
+                    Rule(pen.At(PadX, y), Room * Words);
                 }
 
                 y += 1;
@@ -575,7 +575,7 @@ public sealed partial class CaretakerStage
         var x = PadX + 28;
         if (row.Picture is { } picture)
         {
-            DrawPicture(picture, pen.At(PadX, y + 7), 36 * Scale);
+            DrawPicture(picture, pen.At(PadX, y + 7), 36 * Words);
             x = PadX + 48;
         }
         else
@@ -625,11 +625,11 @@ public sealed partial class CaretakerStage
         var pressed = ImGui.InvisibleButton($"##caretaker-{(main ? "main" : "other")}", to - from) && ready;
         var hovered = ImGui.IsItemHovered();
         var draw = ImGui.GetWindowDrawList();
-        draw.AddRectFilled(from, to, ImGui.GetColorU32(main ? hovered ? Paint.AccentHover : Paint.Accent : hovered ? Paint.Surface3 : Paint.Surface2), ButtonTall / 2 * Scale);
+        draw.AddRectFilled(from, to, ImGui.GetColorU32(main ? hovered ? Paint.AccentHover : Paint.Accent : hovered ? Paint.Surface3 : Paint.Surface2), ButtonTall / 2 * Words);
         var ink = main ? Paint.OnAccent : Paint.Text;
         pen.Icon(button.Icon, x + 25, y + (ButtonTall / 2), 14, ink);
         pen.Write(CaretakerFace.Strong, x + 38, y, ButtonTall, ink, button.Words);
-        Outline(from, to, ButtonTall / 2 * Scale);
+        Outline(from, to, ButtonTall / 2 * Words);
         if (hovered)
         {
             ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
@@ -648,15 +648,15 @@ public sealed partial class CaretakerStage
         ImGui.SetCursorScreenPos(from);
         var pressed = ImGui.InvisibleButton($"##caretaker-chip-{words}", to - from);
         var hovered = ImGui.IsItemHovered();
-        var inset = new Vector2(0.75f * Scale);
-        ImGui.GetWindowDrawList().AddRect(from + inset, to - inset, ImGui.GetColorU32(hovered ? Paint.Text : Paint.Edge), ChipTall / 2 * Scale, ImDrawFlags.None, 1.5f * Scale);
+        var inset = new Vector2(0.75f * Words);
+        ImGui.GetWindowDrawList().AddRect(from + inset, to - inset, ImGui.GetColorU32(hovered ? Paint.Text : Paint.Edge), ChipTall / 2 * Words, ImDrawFlags.None, 1.5f * Words);
         pen.Write(CaretakerFace.Note, x + ((wide - pen.Width(CaretakerFace.Note, words)) / 2), y, ChipTall, hovered ? Paint.Text : Paint.Muted, words);
         if (hovered)
         {
             ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
         }
 
-        Outline(from, to, ChipTall / 2 * Scale);
+        Outline(from, to, ChipTall / 2 * Words);
         return pressed;
     }
 

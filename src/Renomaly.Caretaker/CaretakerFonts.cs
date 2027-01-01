@@ -23,9 +23,10 @@ public sealed class CaretakerFonts : IDisposable
     private const float Gamma = 1.25f;
 
     // In the order of CaretakerFace: the file and the size of the letters at 100% UI scale.
-    private static readonly (string File, float Size)[] Faces = [(Regular, 15), (Bold, 15), (Regular, 13.5f), (Bold, 13.5f), (Regular, 18), (Bold, 18)];
+    internal static readonly (string File, float Size)[] Faces = [(Regular, 15), (Bold, 15), (Regular, 13.5f), (Bold, 13.5f), (Regular, 18), (Bold, 18)];
 
     private readonly IFontHandle[] handles = new IFontHandle[Faces.Length];
+    private readonly CaretakerSizedFonts sized;
     private readonly IDataManager data;
     private readonly IPluginLog log;
 
@@ -46,15 +47,27 @@ public sealed class CaretakerFonts : IDisposable
                 handles[i] = atlas.NewDelegateFontHandle(toolkit => Build(toolkit, file, size, body));
             }
         }
+
+        sized = new CaretakerSizedFonts(atlas, handles[0]);
     }
 
     /// <summary>Writes with one of them until it's disposed of.</summary>
     /// <param name="face">The typeface.</param>
     public IDisposable Push(CaretakerFace face) => handles[(int)face].Push();
 
+    /// <summary>Writes with one of them in a bubble of another size until it's disposed of.</summary>
+    /// <param name="face">The typeface.</param>
+    /// <param name="size">How large the bubble is, 1 for as it comes.</param>
+    public IDisposable Push(CaretakerFace face, float size) => sized.Push(face, size) ?? Push(face);
+
+    /// <summary>Gets how tall ImGui takes a line of one of them to be, at 100% UI scale.</summary>
+    /// <param name="face">The typeface.</param>
+    internal static float Line(CaretakerFace face) => Faces[(int)face].Size * NotoLine;
+
     /// <inheritdoc/>
     public void Dispose()
     {
+        sized.Dispose();
         foreach (var handle in handles)
         {
             handle.Dispose();
@@ -65,15 +78,7 @@ public sealed class CaretakerFonts : IDisposable
     {
         toolkit.OnPreBuild(tk =>
         {
-            var config = new SafeFontConfig
-            {
-                // On a whole or half pixel, so the letters stay sharp.
-                SizePx = MathF.Round(size * NotoLine * tk.Scale * 2) / 2 / tk.Scale,
-                OversampleH = 2,
-                PixelSnapH = false,
-                RasterizerGamma = Gamma,
-            };
-            tk.Font = tk.AddFontFromMemory(CaretakerFiles.Read(file), config, file);
+            tk.Font = AddLetters(tk, file, size);
             if (body is null)
             {
                 AddOtherLetters(tk, tk.Font, size);
@@ -89,6 +94,22 @@ public sealed class CaretakerFonts : IDisposable
             }
         });
     }
+
+    /// <summary>Adds the Latin letters of one of his files.</summary>
+    /// <param name="tk">What builds the fonts.</param>
+    /// <param name="file">The file.</param>
+    /// <param name="size">The size of the letters at 100% UI scale.</param>
+    internal static ImFontPtr AddLetters(IFontAtlasBuildToolkitPreBuild tk, string file, float size) => tk.AddFontFromMemory(
+        CaretakerFiles.Read(file),
+        new SafeFontConfig
+        {
+            // On a whole or half pixel, so the letters stay sharp.
+            SizePx = MathF.Round(size * NotoLine * tk.Scale * 2) / 2 / tk.Scale,
+            OversampleH = 2,
+            PixelSnapH = false,
+            RasterizerGamma = Gamma,
+        },
+        file);
 
     private void AddOtherLetters(IFontAtlasBuildToolkitPreBuild tk, ImFontPtr font, float size)
     {

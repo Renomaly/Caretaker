@@ -35,7 +35,7 @@ public sealed partial class CaretakerStage
     private float Protests => Look.Moving && liftedFor < Protest.Seconds ? Protest.Mouth(Protest.Said(liftedFor)) : 0;
 
     // Whether it's held beside the window, where it stands by itself. Let go there, it stays with the window again.
-    private bool HeldHome => CaretakerPlace.IsHome(place.Feet, Beside, Around, Scale, drawnSize);
+    private bool HeldHome => CaretakerPlace.IsHome(place.Feet, Beside, Around, Scale, drawnSize, CaretakerPlace.BubbleAt(null, Beside, Around, Scale, paperTall, art.Taller * CaretakerPlace.Unit, drawnSize));
 
     /// <summary>Hides the field for questions, or shows it again.</summary>
     public void ToggleField()
@@ -200,8 +200,8 @@ public sealed partial class CaretakerStage
     // What happens when it's let go, or what it says in passing, beside its head, where nothing is held.
     private void DrawDrop(ImDrawListPtr draw, string words)
     {
-        var scale = Scale;
-        var pen = new CaretakerPen(Look, draw, Vector2.Zero);
+        var scale = Words;
+        var pen = new CaretakerPen(Look, draw, Vector2.Zero, bubbleSize);
         var wide = pen.Width(CaretakerFace.NoteStrong, words) + 28;
         var (at, room) = within ?? Around;
         var right = place.Feet.X + (78 * Own) + (wide * scale) < at.X + room.X;
@@ -210,13 +210,13 @@ public sealed partial class CaretakerStage
         DrawShadow(draw, corner, corner + size, size.Y / 2, 0.9f);
         draw.AddRectFilled(corner, corner + size, ImGui.GetColorU32(Paint.Surface), size.Y / 2);
         draw.AddRect(corner, corner + size, ImGui.GetColorU32(Paint.Border), size.Y / 2, ImDrawFlags.None, 1.5f * scale);
-        new CaretakerPen(Look, draw, corner).Write(CaretakerFace.NoteStrong, 14, 0, 32, Paint.Text, words);
+        new CaretakerPen(Look, draw, corner, bubbleSize).Write(CaretakerFace.NoteStrong, 14, 0, 32, Paint.Text, words);
     }
 
     // The field comes with the bubble. In one that's there already, it slides in once it's asked for.
     private void Roll(float seconds)
     {
         var wants = Unseen || (!Quiet && !visiting);
-        rolled = !Look.Moving || bubbleTall <= 0 ? wants ? 1 : 0 : Math.Clamp(rolled + ((wants ? seconds : -seconds) / 0.25f), 0, 1);
+        rolled = !Look.Moving || BubbleTall <= 0 ? wants ? 1 : 0 : Math.Clamp(rolled + ((wants ? seconds : -seconds) / 0.25f), 0, 1);
     }
 }

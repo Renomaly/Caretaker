@@ -38,7 +38,12 @@ public class CaretakerOutsideTests
 
         void Check((Vector2 At, Vector2 Size) over, Vector2? put, float tall, (Vector2 At, Vector2 Size) screen)
         {
-            var (place, within) = CaretakerPlace.FindClear(put, over, over, put is null ? screen : Game, screen, scale, tall, 0, size);
+            // The bubble is as large as it is, where there's room.
+            var seen = Vector2.Min(over.At + over.Size, screen.At + screen.Size) - Vector2.Max(over.At, screen.At);
+            var bubbleSize = CaretakerPlace.BubbleFor(size, tall / scale, seen, scale);
+            tall *= bubbleSize;
+            var width = 366 * scale * bubbleSize;
+            var (place, within) = CaretakerPlace.FindClear(put, over, over, put is null ? screen : Game, screen, scale, tall, 0, size, bubbleSize: bubbleSize);
             var (from, to) = place.Body(scale);
             var words = $"window {over.At}, put {put}, bubble {tall}, screen {screen.Size}: {from} to {to}";
             if (within is not var (at, room))
@@ -47,14 +52,14 @@ public class CaretakerOutsideTests
                 var stage = put is null ? screen : Game;
                 var (wide, high) = (230 * scale * size, 226 * scale * size);
                 var beside = MathF.Max(over.At.X - stage.At.X, stage.At.X + stage.Size.X - over.At.X - over.Size.X);
-                if (scale >= 2 && beside < wide + (382 * scale) && over.At.Y - stage.At.Y < MathF.Max(high, tall + (40 * scale)))
+                if (scale >= 2 && beside < wide + width + (16 * scale) && over.At.Y - stage.At.Y < MathF.Max(high, tall + (40 * scale)))
                 {
                     return;
                 }
 
                 var (end, which) = place.Bubble(scale);
-                var paper = end - (new Vector2(366 * scale, tall) * which);
-                Assert.True(!Meets(from, to, over, scale) && (tall <= 0 || !Meets(paper, paper + new Vector2(366 * scale, tall), over, scale)), words);
+                var paper = end - (new Vector2(width, tall) * which);
+                Assert.True(!Meets(from, to, over, scale) && (tall <= 0 || !Meets(paper, paper + new Vector2(width, tall), over, scale)), words);
                 return;
             }
 
@@ -62,11 +67,11 @@ public class CaretakerOutsideTests
             Assert.True(at.X >= screen.At.X && at.X + room.X <= screen.At.X + screen.Size.X, words);
 
             // The bubble too, wherever the part that can be seen has room for both.
-            if (tall > 0 && room.X >= (366 + 16 + ((104 + 126 + 14) * size)) * scale && room.Y >= (320 + 16) * scale)
+            if (tall > 0 && room.X >= width + ((16 + ((104 + 126 + 14) * size)) * scale) && room.Y >= tall + (16 * scale))
             {
                 var (corner, side) = place.Bubble(scale);
-                var start = corner.X - (366 * scale * side.X);
-                Assert.True(start >= at.X - 1 && start + (366 * scale) <= at.X + room.X + 1, $"{words}, bubble from {start} in {at} {room}");
+                var start = corner.X - (width * side.X);
+                Assert.True(start >= at.X - 1 && start + width <= at.X + room.X + 1, $"{words}, bubble from {start} in {at} {room}");
             }
         }
     }

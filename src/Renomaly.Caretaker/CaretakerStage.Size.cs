@@ -4,7 +4,7 @@ namespace Renomaly.Caretaker;
 
 /// <summary>
 /// How large Caretaker is: the mouse wheel over it changes that, and so does asking it, or Settings (Renomaly, 2026-12-29: "is
-/// it possible to make it so he can be resized by the user?"). Its bubble stays as it is, so its words can always be read.
+/// it possible to make it so he can be resized by the user?"). Its bubble and what it says in passing go with it.
 /// </summary>
 public sealed partial class CaretakerStage
 {
@@ -12,8 +12,14 @@ public sealed partial class CaretakerStage
     private float drawnSize = 1;
     private float? turned;
 
+    // How large its bubble is with that, 1 for as it comes.
+    private float bubbleSize = 1;
+
     // Of everything that belongs to the figure.
     private float Own => Scale * drawnSize;
+
+    // Of everything in its bubble.
+    private float Words => Scale * bubbleSize;
 
     /// <summary>Makes it larger or smaller.</summary>
     /// <param name="percent">How large, 100 for as it comes. As far as it goes at most.</param>

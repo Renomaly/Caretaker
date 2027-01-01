@@ -10,4 +10,6 @@ public sealed class GuestLook(CaretakerFonts fonts) : ICaretakerLook
     public bool Moving => true;
 
     public IDisposable Push(CaretakerFace face) => Fails ? throw new InvalidOperationException("The pretend plugin was asked to break him.") : fonts.Push(face);
+
+    public IDisposable Push(CaretakerFace face, float size) => Fails ? Push(face) : fonts.Push(face, size);
 }
