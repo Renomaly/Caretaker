@@ -41,15 +41,15 @@ public sealed partial class CaretakerStage
             }
 
             var (corner, side) = Unseen ? place.Alone(Scale) : place.Bubble(Scale);
-            var size = new Vector2(CaretakerPlace.BubbleWide * Scale, bubbleTall);
+            var size = new Vector2(CaretakerPlace.BubbleWide * Words, BubbleTall);
             var paper = (From: corner - (size * side), To: corner + (size * (Vector2.One - side)));
             if (Unseen)
             {
-                return bubbleTall > 0 ? paper : null;
+                return BubbleTall > 0 ? paper : null;
             }
 
             var (from, to) = place.Body(Scale);
-            return bubbleTall > 0 ? (Vector2.Min(from, paper.From), Vector2.Max(to, paper.To)) : (from, to);
+            return BubbleTall > 0 ? (Vector2.Min(from, paper.From), Vector2.Max(to, paper.To)) : (from, to);
         }
     }
 

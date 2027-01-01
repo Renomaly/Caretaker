@@ -101,7 +101,7 @@ public sealed partial class CaretakerStage
     // Not over his bubble when that stands beside him, for want of room over his head.
     private void DrawAside(ImDrawListPtr draw)
     {
-        if (aside is not { } words || (place.BubbleBeside && bubbleTall > 0))
+        if (aside is not { } words || (place.BubbleBeside && BubbleTall > 0))
         {
             return;
         }

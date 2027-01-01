@@ -50,7 +50,7 @@ public sealed partial class CaretakerStage
 
     private CaretakerPlace Stand(Vector2? feet)
     {
-        var (beside, tall, taller) = (alone ? null : Beside, carried ? 0 : bubbleTall, art.Taller * CaretakerPlace.Unit);
+        var (beside, taller) = (alone ? null : Beside, art.Taller * CaretakerPlace.Unit);
         var (was, page) = (drawnIn, pageIn);
         (within, drawnIn, pageIn) = (null, 0, 0);
         drag = drag.Next(Beside?.At, ImGui.IsMouseDown(ImGuiMouseButton.Left));
@@ -60,13 +60,22 @@ public sealed partial class CaretakerStage
             var game = ImGui.GetMainViewport();
             var screen = feet is { } at ? ScreenOf(at) ?? monitor : monitor;
             var stage = feet is { } put && Holds(game.WorkPos, game.WorkSize, put) ? (game.WorkPos, game.WorkSize) : screen;
-            (found, within) = CaretakerPlace.FindClear(feet, window, all, stage, screen, Scale, tall, taller, drawnSize, Unseen, drag.Going);
+
+            // By the window also while it's clear of that, or it would change size and place by turns.
+            bubbleSize = Sized(Vector2.Min(all.At + all.Size, monitor.At + monitor.Size) - Vector2.Max(all.At, monitor.At));
+            var tall = carried ? 0 : BubbleTall;
+            (found, within) = CaretakerPlace.FindClear(feet, window, all, stage, screen, Scale, tall, taller, drawnSize, Unseen, drag.Going, bubbleSize);
             (drawnIn, pageIn) = (within is null ? 0 : id, id);
         }
         else
         {
-            found = CaretakerPlace.Find(feet, beside, Around, Scale, bubbleTall, taller, drawnSize);
+            var around = Around;
+            bubbleSize = Unseen || carried ? Sized(around.Size) : CaretakerPlace.BubbleAt(feet, beside, around, Scale, paperTall, taller, drawnSize);
+            found = CaretakerPlace.Find(feet, beside, around, Scale, BubbleTall, taller, drawnSize, bubbleSize);
         }
+
+        // Nothing shows its size while it's switched off.
+        float Sized(Vector2 room) => Unseen ? 1 : CaretakerPlace.BubbleFor(drawnSize, carried ? 0 : paperTall, room, Scale);
 
         returns = was != 0 && drawnIn == 0;
 

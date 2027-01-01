@@ -44,7 +44,11 @@ public sealed partial class CaretakerStage : ICaretakerFigure
     // Where its face is in the window's header, from the window's corner, and where it stands.
     private Vector2 faceAt;
     private CaretakerPlace place;
-    private float bubbleTall;
+
+    // How tall its bubble is as it comes, at 100% UI scale, and on the screen.
+    private float paperTall;
+
+    private float BubbleTall => paperTall * Words;
 
     // While it's carried: where the pointer holds it, from its feet, and how fast it goes, in its own units a second.
     private Vector2? held;
@@ -441,13 +445,15 @@ public sealed partial class CaretakerStage : ICaretakerFigure
         if (ready)
         {
             var hint = reply?.Hint ?? (asked.Length == 0 ? "Ask a question" : "Ask another question");
+            using var letters = CaretakerPen.Letters(Look, CaretakerFace.Body, bubbleSize);
+            ImGui.SetWindowFontScale(letters.Zoom);
             var line = ImGui.GetTextLineHeight();
             using (ImRaii.PushColor(ImGuiCol.FrameBg, Vector4.Zero).Push(ImGuiCol.FrameBgHovered, Vector4.Zero).Push(ImGuiCol.FrameBgActive, Vector4.Zero)
                 .Push(ImGuiCol.Text, Paint.Text).Push(ImGuiCol.TextDisabled, Paint.Muted))
-            using (ImRaii.PushStyle(ImGuiStyleVar.FramePadding, new Vector2(15 * Scale, (size.Y - line) / 2)))
+            using (ImRaii.PushStyle(ImGuiStyleVar.FramePadding, new Vector2(15 * Words, (size.Y - line) / 2)))
             {
                 ImGui.SetCursorScreenPos(from);
-                ImGui.SetNextItemWidth(size.X - (40 * Scale));
+                ImGui.SetNextItemWidth(size.X - (40 * Words));
                 if (focusField)
                 {
                     ImGui.SetKeyboardFocusHere();
@@ -458,14 +464,16 @@ public sealed partial class CaretakerStage : ICaretakerFigure
                 active = inField = ImGui.IsItemActive();
                 typing = active && question.Length > 0;
             }
+
+            ImGui.SetWindowFontScale(1);
         }
 
-        draw.AddRect(from, from + size, ImGui.GetColorU32(active ? Paint.Accent : Paint.Border), round, ImDrawFlags.None, 1.5f * Scale);
+        draw.AddRect(from, from + size, ImGui.GetColorU32(active ? Paint.Accent : Paint.Border), round, ImDrawFlags.None, 1.5f * Words);
 
         // The arrow at its end asks, as Enter does.
         var full = question.Trim().Length > 0;
         var middle = new Vector2(from.X + size.X - round, from.Y + round);
-        var reach = 14 * Scale;
+        var reach = 14 * Words;
         ImGui.SetCursorScreenPos(middle - new Vector2(reach));
         var pressed = ImGui.InvisibleButton("##send", new Vector2(2 * reach));
         var hovered = ImGui.IsItemHovered();
@@ -475,7 +483,7 @@ public sealed partial class CaretakerStage : ICaretakerFigure
         full = question.Trim().Length > 0;
 #endif
         draw.AddCircleFilled(middle, reach, ImGui.GetColorU32(!full ? Paint.Surface3 : hovered ? Paint.AccentHover : Paint.Accent), 32);
-        DrawIcon(FontAwesomeIcon.ArrowRight, middle, 13 * Scale, ImGui.GetColorU32(full ? Paint.OnAccent : Paint.Muted));
+        DrawIcon(FontAwesomeIcon.ArrowRight, middle, 13 * Words, ImGui.GetColorU32(full ? Paint.OnAccent : Paint.Muted));
         if ((entered || pressed) && full)
         {
             Ask(question.Trim());
@@ -567,13 +575,13 @@ public sealed partial class CaretakerStage : ICaretakerFigure
     }
 
     // Softer the further from the edge, as if it stood a little over what's behind.
-    private static void DrawShadow(ImDrawListPtr draw, Vector2 from, Vector2 to, float round, float strength)
+    private void DrawShadow(ImDrawListPtr draw, Vector2 from, Vector2 to, float round, float strength)
     {
         draw.PushClipRectFullScreen();
         for (var i = 1; i <= 7; i++)
         {
-            var more = new Vector2(i * 2.2f * Scale);
-            var down = new Vector2(0, 5 * Scale);
+            var more = new Vector2(i * 2.2f * Words);
+            var down = new Vector2(0, 5 * Words);
             draw.AddRectFilled(from - more + down, to + more + down, ImGui.GetColorU32(new Vector4(0, 0, 0, 0.045f * strength)), round + more.X);
         }
 

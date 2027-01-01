@@ -21,7 +21,7 @@ public sealed partial class CaretakerStage
             .Push(ImGuiCol.TextDisabled, Paint.Faint)
             .Push(ImGuiCol.TextSelectedBg, Paint.Accent with { W = 0.35f })
             .Push(ImGuiCol.NavHighlight, Paint.Accent),
-        ImRaii.PushStyle(ImGuiStyleVar.FrameBorderSize, 0f).Push(ImGuiStyleVar.FrameRounding, 18 * Scale));
+        ImRaii.PushStyle(ImGuiStyleVar.FrameBorderSize, 0f).Push(ImGuiStyleVar.FrameRounding, 18 * Words));
 
     private readonly record struct StylePushed(ImRaii.ColorDisposable Colours, ImRaii.StyleDisposable Shapes) : IDisposable
     {
@@ -36,7 +36,7 @@ public sealed partial class CaretakerStage
     private void DrawPicture(uint icon, Vector2 at, float side)
     {
         var draw = ImGui.GetWindowDrawList();
-        var round = Math.Min(11 * Scale, (4 * Scale) + (side / 8));
+        var round = Math.Min(11 * Words, (4 * Words) + (side / 8));
         if (icon == 0)
         {
             draw.AddRectFilled(at, at + new Vector2(side), ImGui.GetColorU32(Paint.Surface2), round);
@@ -50,21 +50,21 @@ public sealed partial class CaretakerStage
     }
 
     private void Rule(Vector2 at, float width) =>
-        ImGui.GetWindowDrawList().AddLine(at, at + new Vector2(width, 0), ImGui.GetColorU32(Paint.Border), Scale);
+        ImGui.GetWindowDrawList().AddLine(at, at + new Vector2(width, 0), ImGui.GetColorU32(Paint.Border), Words);
 
     private void LightRow(Vector2 min, Vector2 max)
     {
-        var out8 = new Vector2(8 * Scale, 0);
-        ImGui.GetWindowDrawList().AddRectFilled(min - out8, max + out8, ImGui.GetColorU32(Paint.Surface with { W = 0.6f }), 10 * Scale);
+        var out8 = new Vector2(8 * Words, 0);
+        ImGui.GetWindowDrawList().AddRectFilled(min - out8, max + out8, ImGui.GetColorU32(Paint.Surface with { W = 0.6f }), 10 * Words);
     }
 
     // Around what the keyboard is on.
-    private static void Outline(Vector2 min, Vector2 max, float rounding)
+    private void Outline(Vector2 min, Vector2 max, float rounding)
     {
         if (ImGui.GetIO().NavVisible && ImGui.IsItemFocused())
         {
-            var gap = new Vector2(2.5f * Scale);
-            ImGui.GetWindowDrawList().AddRect(min - gap, max + gap, ImGui.GetColorU32(ImGuiCol.NavHighlight), rounding + gap.X, ImDrawFlags.None, 2 * Scale);
+            var gap = new Vector2(2.5f * Words);
+            ImGui.GetWindowDrawList().AddRect(min - gap, max + gap, ImGui.GetColorU32(ImGuiCol.NavHighlight), rounding + gap.X, ImDrawFlags.None, 2 * Words);
         }
     }
 

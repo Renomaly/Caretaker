@@ -97,6 +97,50 @@ public class CaretakerSizeTests
         Assert.False(CaretakerPlace.IsHome(place.Feet + new Vector2(0, -400 * scale), window, Screen, scale, size));
     }
 
+    /// <summary>Its bubble is as large as it is, but can always be read.</summary>
+    [Theory]
+    [InlineData(0.6f, 0.8f)]
+    [InlineData(0.8f, 0.8f)]
+    [InlineData(0.9f, 0.9f)]
+    [InlineData(1, 1)]
+    [InlineData(1.3f, 1.3f)]
+    [InlineData(1.6f, 1.6f)]
+    public void ItsBubbleGrowsWithIt(float size, float bubble) => Assert.Equal(bubble, CaretakerPlace.BubbleFor(size, 300, Screen.Size, 1));
+
+    /// <summary>A long answer doesn't outgrow a small screen because Caretaker is large, and is never smaller than it was before.</summary>
+    [Fact]
+    public void ItsBubbleStaysWithinSmallScreens()
+    {
+        Assert.InRange(CaretakerPlace.BubbleFor(1.6f, 500, new(1280, 720), 1), 1.2f, 1.408f);
+        Assert.Equal(1, CaretakerPlace.BubbleFor(1.6f, 900, new(1280, 720), 1));
+        Assert.Equal(0.8f, CaretakerPlace.BubbleFor(0.6f, 900, new(1280, 720), 1));
+    }
+
+    /// <summary>With its bubble grown too, all of that is on the screen and next to it, wherever it's put.</summary>
+    [Theory]
+    [MemberData(nameof(Sizes))]
+    public void TheGrownBubbleStaysOnTheScreen(float scale, float size)
+    {
+        foreach (var units in new[] { 120f, 300, 460 })
+        {
+            foreach (var put in new Vector2?[] { new(-50, -50), new(4000, -50), new(960, 300), new(100, 1000), new(1800, 1000), null })
+            {
+                (Vector2 At, Vector2 Size) window = (new(100, 60), new(500, 600));
+                var bubble = CaretakerPlace.BubbleAt(put, window, Screen, scale, units, 0, size);
+                var tall = units * scale * bubble;
+                var place = CaretakerPlace.Find(put, window, Screen, scale, tall, 0, size, bubble);
+                var (at, corner) = place.Bubble(scale);
+                var (from, paper) = (at - (new Vector2(366 * scale * bubble, tall) * corner), new Vector2(366 * scale * bubble, tall));
+                var words = $"{put}, {units} tall at {bubble}: {from} to {from + paper}";
+                Assert.True(from.Y >= -1 && from.Y + paper.Y <= 1081, words);
+
+                // At the largest scales there can be too little room on both sides, as there was before. It's as it comes then.
+                Assert.True((from.X >= -1 && from.X + paper.X <= 1921) || (scale >= 2 && bubble <= 1), words);
+                Assert.True(!place.BubbleBeside || (place.TailEnd(scale) < place.Feet.Y && place.TailEnd(scale) > place.Body(scale).From.Y), words);
+            }
+        }
+    }
+
     [Fact]
     public void ItGrowsFromItsFeet()
     {

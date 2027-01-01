@@ -82,6 +82,27 @@ public sealed unsafe class DrawnTests : IDisposable
         Assert.Null(curio.Share.Covers);
     }
 
+    /// <summary>His bubble is as large as he is, with its words, and goes back with him.</summary>
+    [DrawnFact]
+    public void HisBubbleGrowsWithHim()
+    {
+        curio.Share.Toggle(curio.At + new Vector2(300, 20));
+        Frames(240);
+        var (wide, tall) = (Bubble().X, Bubble().Y);
+        Assert.Equal(366, wide, 1f);
+        foreach (var (percent, size) in new[] { (160, 1.6f), (60, 0.8f), (100, 1f) })
+        {
+            curio.Share.Resize(percent);
+            Frames(240);
+            Assert.Equal(366 * size, Bubble().X, 1f);
+            Assert.Equal(tall * size, Bubble().Y, 2f);
+        }
+
+        Assert.Empty(game.Troubles);
+
+        static Vector2 Bubble() => ImGuiP.FindWindowByName("##curio-caretaker-bubble").Size;
+    }
+
     [DrawnFact]
     public void HeGoesWithTheWindowHeIsBeside()
     {
