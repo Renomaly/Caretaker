@@ -106,6 +106,25 @@ public class SharingTests
         Assert.Empty(game.Troubles);
     }
 
+    // As at a logout, where the plugin that sends him home may not be the one that shows him.
+    [Fact]
+    public void APluginSendsHimHomeAlsoWhenAnotherShowsHim()
+    {
+        var (shows, other) = Showing();
+        foreach (var opens in new[] { shows, other })
+        {
+            opens.Share.Toggle(Face);
+            Later();
+            Assert.True(opens.Share.IsOut && Shower().IsOut);
+            Assert.False(other.Share.Shows);
+            other.Share.Leave();
+            Later();
+            Assert.False(opens.Share.IsOut || Shower().IsOut);
+        }
+
+        Assert.Empty(game.Troubles);
+    }
+
     [Fact]
     public void OneAnswersForAll()
     {
