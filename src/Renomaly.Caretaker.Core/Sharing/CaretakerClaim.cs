@@ -15,7 +15,7 @@ public enum CaretakerClaim
     /// <summary>It goes on from the answer before, so it's the plugin's when that answer was.</summary>
     Follows,
 
-    /// <summary>It's small talk, or a wish for another job or size. That's Caretaker himself, whichever plugin says it.</summary>
+    /// <summary>It's small talk, or a wish for another job or size. That's Caretaker himself: the plugin he's beside speaks for him if it can.</summary>
     Himself,
 
     /// <summary>It's for every plugin: "What should I do now?"</summary>
@@ -40,7 +40,7 @@ public static class CaretakerClaims
 
         if (Those(CaretakerClaim.Himself) is { Count: > 0 } himself)
         {
-            return [himself[0]];
+            return [Nearest(himself)];
         }
 
         if (Those(CaretakerClaim.Sure) is { Count: > 0 } sure)
@@ -52,12 +52,14 @@ public static class CaretakerClaims
         {
             if (Those(claim) is { Count: > 0 } some)
             {
-                return [some.Contains(beside) ? beside : some[0]];
+                return [Nearest(some)];
             }
         }
 
         // Nobody knows, and the one he's beside says so.
         return [claims.Any(c => c.Id == beside) ? beside : claims[0].Id];
+
+        string Nearest(List<string> some) => some.Contains(beside) ? beside : some[0];
 
         List<string> Those(CaretakerClaim claim) => [.. claims.Where(c => c.Claim == claim).Select(c => c.Id)];
     }

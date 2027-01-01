@@ -99,6 +99,7 @@ public class SharingRulesTests
     [InlineData("Maybe", "Sure", "Maybe", null, "EstateKeeper")]
     [InlineData("Sure", "Sure", "No", null, "Curio EstateKeeper")]
     [InlineData("Himself", "Himself", "Sure", null, "Curio")]
+    [InlineData("Himself", "Himself", "Himself", null, "ChromaLink")]
     [InlineData("No", "Himself", "No", null, "EstateKeeper")]
     [InlineData("Maybe", "Maybe", "Maybe", null, "ChromaLink")]
     [InlineData("Maybe", "Maybe", "No", null, "Curio")]
