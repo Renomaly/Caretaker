@@ -23,6 +23,8 @@ public sealed class GuestConfiguration : IPluginConfiguration
 
     public int Size { get; set; } = 100;
 
+    public CaretakerColour Colour { get; set; }
+
     public bool Met { get; set; }
 
     public bool Quiet { get; set; }
@@ -55,12 +57,15 @@ public sealed class GuestPlugin : IDalamudPlugin, ICaretakerHost, ICaretakerSett
     private readonly WindowSystem windows = new("CaretakerGuest");
     private readonly GuestConfiguration configuration;
     private readonly GuestWindow window;
+    private readonly CaretakerFonts fonts;
     private string? news;
 
-    public GuestPlugin(IDalamudPluginInterface pi, IFramework framework, ITextureProvider textures, IPluginLog log, ICommandManager commands, IObjectTable objects)
+    public GuestPlugin(IDalamudPluginInterface pi, IFramework framework, ITextureProvider textures, IPluginLog log, ICommandManager commands, IObjectTable objects, IDataManager data)
     {
         (this.pi, this.framework, this.textures, this.log, this.commands, this.objects) = (pi, framework, textures, log, commands, objects);
         configuration = pi.GetPluginConfig() as GuestConfiguration ?? new GuestConfiguration();
+        fonts = new CaretakerFonts(pi.UiBuilder.FontAtlas, data, log);
+        GuestLook = new GuestLook(fonts);
         window = new GuestWindow(this);
         windows.AddWindow(window);
         Caretaker = Make();
@@ -88,8 +93,8 @@ public sealed class GuestPlugin : IDalamudPlugin, ICaretakerHost, ICaretakerSett
     /// <summary>Gets or sets a value indicating whether it says that others are too old for it.</summary>
     public bool OnlyNew { get; set; }
 
-    /// <summary>Gets the look of his bubble here.</summary>
-    public GuestLook GuestLook { get; } = new();
+    /// <summary>Gets what this plugin adds to his look.</summary>
+    public GuestLook GuestLook { get; }
 
     public string Name => "Caretaker Guest";
 
@@ -118,6 +123,8 @@ public sealed class GuestPlugin : IDalamudPlugin, ICaretakerHost, ICaretakerSett
     public bool Outfits { get => configuration.Outfits; set => configuration.Outfits = value; }
 
     public int Size { get => configuration.Size; set => configuration.Size = value; }
+
+    public CaretakerColour Colour { get => configuration.Colour; set => configuration.Colour = value; }
 
     public bool Met { get => configuration.Met; set => configuration.Met = value; }
 
@@ -211,6 +218,7 @@ public sealed class GuestPlugin : IDalamudPlugin, ICaretakerHost, ICaretakerSett
         commands.RemoveHandler(Command);
         windows.RemoveAllWindows();
         Caretaker.Dispose();
+        fonts.Dispose();
         CaretakerLight.Shutdown();
     }
 
@@ -324,6 +332,11 @@ public sealed class GuestWindow(GuestPlugin plugin) : Window("Caretaker Guest###
         {
             plugin.Save();
             caretaker.Dress();
+        }
+
+        if (CaretakerSwatches.Draw(plugin.Colour) is { } colour)
+        {
+            caretaker.Paint(colour);
         }
 
         ImGui.Separator();

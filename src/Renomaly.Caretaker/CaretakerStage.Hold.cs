@@ -181,7 +181,7 @@ public sealed partial class CaretakerStage
         }
 
         draw.AddRectFilled(from, to, ImGui.GetColorU32(new Vector4(1, 0.706f, 0.353f, 0.08f)), 10 * scale);
-        draw.AddRect(from, to, ImGui.GetColorU32(CaretakerLight.Warm), 10 * scale, ImDrawFlags.None, 2 * scale);
+        draw.AddRect(from, to, ImGui.GetColorU32(CaretakerColours.Lamp), 10 * scale, ImDrawFlags.None, 2 * scale);
 
         DrawDrop(draw, "Drop me here, and I'll explain this");
     }
@@ -201,16 +201,16 @@ public sealed partial class CaretakerStage
     private void DrawDrop(ImDrawListPtr draw, string words)
     {
         var scale = Scale;
-        var pen = Look.Pen(draw, Vector2.Zero);
+        var pen = new CaretakerPen(Look, draw, Vector2.Zero);
         var wide = pen.Width(CaretakerFace.NoteStrong, words) + 28;
         var (at, room) = within ?? Around;
         var right = place.Feet.X + (78 * Own) + (wide * scale) < at.X + room.X;
         var corner = Vector2.Round(place.Feet + (new Vector2(right ? 76 : -72, -150) * Own) - new Vector2(right ? 0 : wide * scale, 0));
         var size = new Vector2(wide, 32) * scale;
         DrawShadow(draw, corner, corner + size, size.Y / 2, 0.9f);
-        draw.AddRectFilled(corner, corner + size, ImGui.GetColorU32(Look.Surface), size.Y / 2);
-        draw.AddRect(corner, corner + size, ImGui.GetColorU32(Look.Border), size.Y / 2, ImDrawFlags.None, 1.5f * scale);
-        Look.Pen(draw, corner).Write(CaretakerFace.NoteStrong, 14, 0, 32, Look.Text, words);
+        draw.AddRectFilled(corner, corner + size, ImGui.GetColorU32(Paint.Surface), size.Y / 2);
+        draw.AddRect(corner, corner + size, ImGui.GetColorU32(Paint.Border), size.Y / 2, ImDrawFlags.None, 1.5f * scale);
+        new CaretakerPen(Look, draw, corner).Write(CaretakerFace.NoteStrong, 14, 0, 32, Paint.Text, words);
     }
 
     // The field comes with the bubble. In one that's there already, it slides in once it's asked for.

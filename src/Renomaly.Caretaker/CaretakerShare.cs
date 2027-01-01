@@ -221,6 +221,18 @@ public sealed partial class CaretakerShare : IDisposable
         return now != before;
     }
 
+    /// <summary>Gives his bubble another colour, for every plugin.</summary>
+    /// <param name="colour">What the player picked.</param>
+    public void Paint(CaretakerColour colour)
+    {
+        if (host.Settings.Colour != colour)
+        {
+            host.Settings.Colour = colour;
+            Notice();
+            Say();
+        }
+    }
+
     /// <summary>Draws him, if this is the plugin that does. Called every frame, after the windows.</summary>
     public void Draw()
     {
@@ -442,6 +454,7 @@ public sealed partial class CaretakerShare : IDisposable
         Brings = host.Settings.Brings,
         Outfits = host.Settings.Outfits,
         Size = host.Settings.Size,
+        Colour = host.Settings.Colour,
         Quiet = host.Settings.Quiet,
         At = host.Settings.At,
         Corner = host.Settings.Corner,
@@ -485,6 +498,7 @@ public sealed partial class CaretakerShare : IDisposable
         (mine.Shown, mine.Brings, mine.Outfits, mine.Size) = (next.Shown, next.Brings, next.Outfits, next.Size);
         (mine.Quiet, mine.At, mine.Met, mine.ChangedAt) = (next.Quiet, next.At, next.Met, next.ChangedAt);
         (mine.Corner, mine.CalledBy, mine.FavouriteCrop) = (next.Corner, next.CalledBy, next.FavouriteCrop);
+        mine.Colour = next.Colour ?? mine.Colour;
         mine.Save();
         if (Shows && next.Shown != before.Shown)
         {

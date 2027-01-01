@@ -224,59 +224,15 @@ public sealed unsafe class DrawnTests : IDisposable
         private CaretakerLight Light => Stage.Light;
     }
 
-    private sealed class DrawnLook : ICaretakerLook, ICaretakerPen, IDisposable
+    // ImGui's own typeface for everything.
+    private sealed class DrawnLook : ICaretakerLook, IDisposable
     {
         public bool Fails { get; set; }
 
         public bool Moving => true;
 
-        public Vector4 Surface => Fails ? throw new InvalidOperationException("No paint.") : Vector4.One;
-
-        public Vector4 Surface2 => Vector4.One;
-
-        public Vector4 Surface3 => Vector4.One;
-
-        public Vector4 Border => Vector4.One;
-
-        public Vector4 Text => Vector4.One;
-
-        public Vector4 Muted => Vector4.One;
-
-        public Vector4 Faint => Vector4.One;
-
-        public Vector4 Accent => Vector4.One;
-
-        public Vector4 AccentHover => Vector4.One;
-
-        public Vector4 OnAccent => Vector4.One;
-
-        public Vector4 Of(Tone tone) => Vector4.One;
-
-        public IDisposable Push() => this;
-
-        public IDisposable PushContent() => this;
-
-        public ICaretakerPen Pen(ImDrawListPtr draw, Vector2 origin) => this;
-
-        public bool Chip(string label) => ImGui.Button(label);
-
-        public void DrawPicture(uint icon, Vector2 at, float side)
-        {
-        }
-
-        public Vector2 At(float x, float y) => new(x, y);
-
-        public float Width(CaretakerFace face, string text) => text.Length * 8;
-
-        public float Write(CaretakerFace face, float x, float top, float line, Vector4 ink, string text) => x + Width(face, text);
-
-        public string Fit(CaretakerFace face, string text, float width) => text;
-
-        public IReadOnlyList<string> Wrap(CaretakerFace face, string text, float width) => [text];
-
-        public void Icon(FontAwesomeIcon icon, float x, float y, float size, Vector4 ink)
-        {
-        }
+        // Fails where he writes what he says, in the middle of his window.
+        public IDisposable Push(CaretakerFace face) => Fails && face == CaretakerFace.Speech ? throw new InvalidOperationException("No ink.") : this;
 
         public void Dispose()
         {

@@ -25,6 +25,7 @@ public sealed partial class CaretakerStage : ICaretakerFigure
     private const float InWindow = 0.12f;
 
     private readonly ICaretakerHost host;
+    private readonly ITextureProvider textures;
     private readonly IPluginLog log;
 
     // Every plugin draws into the same ImGui, so his windows carry the name of the plugin that shows him.
@@ -88,7 +89,7 @@ public sealed partial class CaretakerStage : ICaretakerFigure
     public CaretakerStage(ICaretakerHost host, ITextureProvider textures, IPluginLog log)
     {
         ArgumentNullException.ThrowIfNull(host);
-        (this.host, this.log) = (host, log);
+        (this.host, this.textures, this.log) = (host, textures, log);
         figureWindow = $"##{host.Name.ToLowerInvariant()}-caretaker";
         bubbleWindow = figureWindow + "-bubble";
         windows = [bubbleWindow, figureWindow];
@@ -109,6 +110,9 @@ public sealed partial class CaretakerStage : ICaretakerFigure
     public Vector2 Flame => place.Feet + art.Flame;
 
     private ICaretakerLook Look => host.Look;
+
+    // What the player picked for his bubble.
+    private CaretakerColours Paint => CaretakerColours.In(host.Settings.Colour);
 
     private static float Scale => ImGuiHelpers.GlobalScale;
 
@@ -254,7 +258,8 @@ public sealed partial class CaretakerStage : ICaretakerFigure
         var seconds = ImGui.GetIO().DeltaTime;
         since += seconds;
         Grow(seconds);
-        using var look = Look.Push();
+        using var style = PushStyle();
+        using var face = Look.Push(CaretakerFace.Body);
         var where = Stand(carried ? held is { } hold ? ImGui.GetMousePos() - hold : place.Feet : put);
         place = where;
         Attend();
@@ -431,14 +436,14 @@ public sealed partial class CaretakerStage : ICaretakerFigure
     private void DrawQuestion(ImDrawListPtr draw, Vector2 from, Vector2 size, bool ready)
     {
         var round = size.Y / 2;
-        draw.AddRectFilled(from, from + size, ImGui.GetColorU32(Look.Surface2), round);
+        draw.AddRectFilled(from, from + size, ImGui.GetColorU32(Paint.Surface2), round);
         var (entered, active) = (false, false);
         if (ready)
         {
             var hint = reply?.Hint ?? (asked.Length == 0 ? "Ask a question" : "Ask another question");
             var line = ImGui.GetTextLineHeight();
             using (ImRaii.PushColor(ImGuiCol.FrameBg, Vector4.Zero).Push(ImGuiCol.FrameBgHovered, Vector4.Zero).Push(ImGuiCol.FrameBgActive, Vector4.Zero)
-                .Push(ImGuiCol.Text, Look.Text).Push(ImGuiCol.TextDisabled, Look.Muted))
+                .Push(ImGuiCol.Text, Paint.Text).Push(ImGuiCol.TextDisabled, Paint.Muted))
             using (ImRaii.PushStyle(ImGuiStyleVar.FramePadding, new Vector2(15 * Scale, (size.Y - line) / 2)))
             {
                 ImGui.SetCursorScreenPos(from);
@@ -455,7 +460,7 @@ public sealed partial class CaretakerStage : ICaretakerFigure
             }
         }
 
-        draw.AddRect(from, from + size, ImGui.GetColorU32(active ? Look.Accent : Look.Border), round, ImDrawFlags.None, 1.5f * Scale);
+        draw.AddRect(from, from + size, ImGui.GetColorU32(active ? Paint.Accent : Paint.Border), round, ImDrawFlags.None, 1.5f * Scale);
 
         // The arrow at its end asks, as Enter does.
         var full = question.Trim().Length > 0;
@@ -469,8 +474,8 @@ public sealed partial class CaretakerStage : ICaretakerFigure
         host.Tests?.Press("caretaker.send", ref pressed);
         full = question.Trim().Length > 0;
 #endif
-        draw.AddCircleFilled(middle, reach, ImGui.GetColorU32(!full ? Look.Surface3 : hovered ? Look.AccentHover : Look.Accent), 32);
-        DrawIcon(FontAwesomeIcon.ArrowRight, middle, 13 * Scale, ImGui.GetColorU32(full ? Look.OnAccent : Look.Muted));
+        draw.AddCircleFilled(middle, reach, ImGui.GetColorU32(!full ? Paint.Surface3 : hovered ? Paint.AccentHover : Paint.Accent), 32);
+        DrawIcon(FontAwesomeIcon.ArrowRight, middle, 13 * Scale, ImGui.GetColorU32(full ? Paint.OnAccent : Paint.Muted));
         if ((entered || pressed) && full)
         {
             Ask(question.Trim());
