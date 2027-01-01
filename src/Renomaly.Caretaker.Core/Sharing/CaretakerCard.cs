@@ -14,7 +14,7 @@ public sealed record CaretakerCard(string Id, string Title)
     public const int Understands = 1;
 
     /// <summary>Which Caretaker this is. One more with everything that changes him, so that the newest shows himself.</summary>
-    public const int Newest = 10;
+    public const int Newest = 11;
 
     /// <summary>Gets which Caretaker it has.</summary>
     public int Version { get; init; } = Newest;
