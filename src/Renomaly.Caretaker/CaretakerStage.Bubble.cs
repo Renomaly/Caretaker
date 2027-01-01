@@ -193,7 +193,7 @@ public sealed partial class CaretakerStage
         // What comes after the words slides in once they're said.
         var more = looking is not null ? 0 : Look.Moving ? Math.Clamp((speaking - now.Says.Seconds - 0.1f) / 0.25f, 0, 1) : 1;
         more = more * more * (3 - (2 * more));
-        var measure = Look.Pen(ImGui.GetForegroundDrawList(), Vector2.Zero);
+        var measure = new CaretakerPen(Look, ImGui.GetForegroundDrawList(), Vector2.Zero);
         var lines = Break(measure, now.Says);
         var head = (asked.Length > 0 ? AskedLine + 5 : 0) + (looking is null ? lines.Count * SpeechLine : 32);
         var foot = MoreTall(measure, now);
@@ -214,7 +214,6 @@ public sealed partial class CaretakerStage
         using var ends = default(Ending);
         if (open)
         {
-            using var content = Look.PushContent();
             pointedAt |= ImGui.IsWindowHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem);
             var draw = ImGui.GetWindowDrawList();
             var first = draw.VtxBuffer.Size;
@@ -223,11 +222,11 @@ public sealed partial class CaretakerStage
             // A click beside the buttons would take the keyboard from the field, and what's typed next would go to the game's
             // chat (DalamudQA, 2026-12-30).
             var kept = had && ImGui.IsWindowHovered() && ImGui.IsMouseClicked(ImGuiMouseButton.Left);
-            var pen = Look.Pen(draw, from);
+            var pen = new CaretakerPen(Look, draw, from);
             var y = PadY;
             if (asked.Length > 0)
             {
-                pen.Write(CaretakerFace.Note, PadX, y, AskedLine, Look.Muted, pen.Fit(CaretakerFace.Note, asked, Room));
+                pen.Write(CaretakerFace.Note, PadX, y, AskedLine, CaretakerColours.Muted, pen.Fit(CaretakerFace.Note, asked, Room));
                 y += AskedLine + 5;
             }
 
@@ -274,7 +273,7 @@ public sealed partial class CaretakerStage
     {
         var to = from + size;
         var round = 18 * Scale;
-        var (fill, edge) = (ImGui.GetColorU32(Look.Surface), ImGui.GetColorU32(Look.Border));
+        var (fill, edge) = (ImGui.GetColorU32(CaretakerColours.Surface), ImGui.GetColorU32(CaretakerColours.Border));
         var thick = 1.5f * Scale;
         DrawShadow(draw, from, to, round, 0.9f);
 
@@ -353,7 +352,7 @@ public sealed partial class CaretakerStage
     private (CaretakerReply? Reply, float Scale, List<SpokenLine> Lines) broken = (null, 0, []);
 
     /// <summary>Breaks its words into lines, by the widths they really have.</summary>
-    private List<SpokenLine> Break(ICaretakerPen pen, Speech speech)
+    private List<SpokenLine> Break(CaretakerPen pen, Speech speech)
     {
         if (ReferenceEquals(broken.Reply, reply) && broken.Scale == Scale)
         {
@@ -392,7 +391,7 @@ public sealed partial class CaretakerStage
         return lines;
     }
 
-    private float WidthOf(ICaretakerPen pen, Speech speech, int from, int to)
+    private float WidthOf(CaretakerPen pen, Speech speech, int from, int to)
     {
         var wide = 0f;
         foreach (var (text, strong) in Parts(speech, from, to))
@@ -403,7 +402,7 @@ public sealed partial class CaretakerStage
         return wide;
     }
 
-    private void DrawWords(ICaretakerPen pen, Speech speech, List<SpokenLine> lines, float y)
+    private void DrawWords(CaretakerPen pen, Speech speech, List<SpokenLine> lines, float y)
     {
         var said = speech.Said(speaking);
         foreach (var line in lines)
@@ -416,7 +415,7 @@ public sealed partial class CaretakerStage
             var x = PadX;
             foreach (var (text, strong) in Parts(speech, line.From, Math.Min(line.To, said)))
             {
-                x = pen.Write(strong ? CaretakerFace.SpeechStrong : CaretakerFace.Speech, x, y, SpeechLine, strong ? CaretakerLight.Warm : Look.Text, text);
+                x = pen.Write(strong ? CaretakerFace.SpeechStrong : CaretakerFace.Speech, x, y, SpeechLine, strong ? CaretakerColours.Warm : CaretakerColours.Text, text);
             }
 
             y += SpeechLine;
@@ -452,7 +451,7 @@ public sealed partial class CaretakerStage
         return parts;
     }
 
-    private float MoreTall(ICaretakerPen pen, CaretakerReply now)
+    private float MoreTall(CaretakerPen pen, CaretakerReply now)
     {
         var tall = now.Rows.Sum(r => TallOf(pen, r) + 1);
         tall += now.Rows.Count > 0 ? 8 : 0;
@@ -461,15 +460,15 @@ public sealed partial class CaretakerStage
         return tall + (now.Note is { } note ? 10 + (pen.Wrap(CaretakerFace.Note, note, Room).Count * NoteLine) : 0);
     }
 
-    private float TallOf(ICaretakerPen pen, CaretakerRow row) => row.Note is null && row.Picture is null ? PlainRow : row is { Whole: true, Note: { } note } ? 32 + (pen.Wrap(CaretakerFace.Note, note, Room - 28).Count * NoteLine) : FullRow;
+    private float TallOf(CaretakerPen pen, CaretakerRow row) => row.Note is null && row.Picture is null ? PlainRow : row is { Whole: true, Note: { } note } ? 32 + (pen.Wrap(CaretakerFace.Note, note, Room - 28).Count * NoteLine) : FullRow;
 
-    private List<List<CaretakerButton>> ChipLines(ICaretakerPen pen, IReadOnlyList<CaretakerButton> chips)
+    private List<List<CaretakerButton>> ChipLines(CaretakerPen pen, IReadOnlyList<CaretakerButton> chips)
     {
         List<List<CaretakerButton>> lines = [];
         var x = float.MaxValue;
         foreach (var chip in chips)
         {
-            var wide = pen.Width(CaretakerFace.NoteStrong, chip.Words) + 24;
+            var wide = ChipWide(pen, chip.Words);
             if (x + wide > Room)
             {
                 lines.Add([]);
@@ -483,7 +482,7 @@ public sealed partial class CaretakerStage
         return lines;
     }
 
-    private void DrawMore(ICaretakerPen pen, CaretakerReply now, float y, bool ready)
+    private void DrawMore(CaretakerPen pen, CaretakerReply now, float y, bool ready)
     {
         light.Point([]);
         if (now.Rows.Count > 0)
@@ -524,12 +523,12 @@ public sealed partial class CaretakerStage
             y += 12;
             foreach (var line in ChipLines(pen, now.Chips))
             {
-                ImGui.SetCursorScreenPos(pen.At(PadX, y));
+                var x = PadX;
                 foreach (var chip in line)
                 {
-                    var pressed = Look.Chip($"{chip.Words}##caretaker") && ready;
-                    Press(chip, pressed, ready);
-                    ImGui.SameLine(0, 8 * Scale);
+                    var wide = ChipWide(pen, chip.Words);
+                    Press(chip, DrawChip(pen, chip.Words, x, y, wide) && ready, ready);
+                    x += wide + 8;
                 }
 
                 y += ChipTall + 8;
@@ -543,13 +542,13 @@ public sealed partial class CaretakerStage
             y += 10;
             foreach (var line in pen.Wrap(CaretakerFace.Note, note, Room))
             {
-                pen.Write(CaretakerFace.Note, PadX, y, NoteLine, Look.Muted, line);
+                pen.Write(CaretakerFace.Note, PadX, y, NoteLine, CaretakerColours.Muted, line);
                 y += NoteLine;
             }
         }
     }
 
-    private void DrawRow(ICaretakerPen pen, CaretakerRow row, int number, float y, bool ready)
+    private void DrawRow(CaretakerPen pen, CaretakerRow row, int number, float y, bool ready)
     {
         var tall = TallOf(pen, row);
         var (from, to) = (pen.At(PadX - 8, y), pen.At(PadX + Room + 8, y + tall));
@@ -576,40 +575,40 @@ public sealed partial class CaretakerStage
         var x = PadX + 28;
         if (row.Picture is { } picture)
         {
-            Look.DrawPicture(picture, pen.At(PadX, y + 7), 36 * Scale);
+            DrawPicture(picture, pen.At(PadX, y + 7), 36 * Scale);
             x = PadX + 48;
         }
         else
         {
-            pen.Icon(row.Icon, PadX + 9, y + (row.Whole ? 16 : tall / 2), 13, row.Ink is { } ink ? Look.Of(ink) : Look.Muted);
+            pen.Icon(row.Icon, PadX + 9, y + (row.Whole ? 16 : tall / 2), 13, row.Ink is { } ink ? CaretakerColours.Of(ink) : CaretakerColours.Muted);
         }
 
         var end = PadX + Room;
         if (row.Run is not null)
         {
-            pen.Icon(FontAwesomeIcon.ChevronRight, end - 4, y + (tall / 2), 10, Look.Faint);
+            pen.Icon(FontAwesomeIcon.ChevronRight, end - 4, y + (tall / 2), 10, CaretakerColours.Faint);
             end -= 18;
         }
 
         if (row.Value is { } value)
         {
             var wide = pen.Width(CaretakerFace.Strong, value);
-            pen.Write(CaretakerFace.Strong, end - wide, y, row.Note is null ? tall : 32, Look.Of(row.Tone), value);
+            pen.Write(CaretakerFace.Strong, end - wide, y, row.Note is null ? tall : 32, CaretakerColours.Of(row.Tone), value);
             end -= wide + 10;
         }
 
         if (row.Note is { } note)
         {
-            pen.Write(CaretakerFace.Strong, x, y + 5, 21, Look.Text, pen.Fit(CaretakerFace.Strong, row.Title, end - x));
+            pen.Write(CaretakerFace.Strong, x, y + 5, 21, CaretakerColours.Text, pen.Fit(CaretakerFace.Strong, row.Title, end - x));
             var lines = row.Whole ? pen.Wrap(CaretakerFace.Note, note, Room - 28) : [pen.Fit(CaretakerFace.Note, note, PadX + Room - (row.Run is null ? 0 : 18) - x)];
             for (var i = 0; i < lines.Count; i++)
             {
-                pen.Write(CaretakerFace.Note, x, y + 26 + (i * NoteLine), NoteLine, Look.Muted, lines[i]);
+                pen.Write(CaretakerFace.Note, x, y + 26 + (i * NoteLine), NoteLine, CaretakerColours.Muted, lines[i]);
             }
         }
         else
         {
-            pen.Write(CaretakerFace.Body, x, y, tall, Look.Text, pen.Fit(CaretakerFace.Body, row.Title, end - x));
+            pen.Write(CaretakerFace.Body, x, y, tall, CaretakerColours.Text, pen.Fit(CaretakerFace.Body, row.Title, end - x));
         }
 
         if (pressed)
@@ -618,7 +617,7 @@ public sealed partial class CaretakerStage
         }
     }
 
-    private float DrawPill(ICaretakerPen pen, CaretakerButton button, float x, float y, bool main, bool ready)
+    private float DrawPill(CaretakerPen pen, CaretakerButton button, float x, float y, bool main, bool ready)
     {
         var wide = pen.Width(CaretakerFace.Strong, button.Words) + 54;
         var (from, to) = (pen.At(x, y), pen.At(x + wide, y + ButtonTall));
@@ -626,8 +625,8 @@ public sealed partial class CaretakerStage
         var pressed = ImGui.InvisibleButton($"##caretaker-{(main ? "main" : "other")}", to - from) && ready;
         var hovered = ImGui.IsItemHovered();
         var draw = ImGui.GetWindowDrawList();
-        draw.AddRectFilled(from, to, ImGui.GetColorU32(main ? hovered ? Look.AccentHover : Look.Accent : hovered ? Look.Surface3 : Look.Surface2), ButtonTall / 2 * Scale);
-        var ink = main ? Look.OnAccent : Look.Text;
+        draw.AddRectFilled(from, to, ImGui.GetColorU32(main ? hovered ? CaretakerColours.AccentHover : CaretakerColours.Accent : hovered ? CaretakerColours.Surface3 : CaretakerColours.Surface2), ButtonTall / 2 * Scale);
+        var ink = main ? CaretakerColours.OnAccent : CaretakerColours.Text;
         pen.Icon(button.Icon, x + 25, y + (ButtonTall / 2), 14, ink);
         pen.Write(CaretakerFace.Strong, x + 38, y, ButtonTall, ink, button.Words);
         Outline(from, to, ButtonTall / 2 * Scale);
@@ -638,6 +637,27 @@ public sealed partial class CaretakerStage
 
         Press(button, pressed, ready);
         return x + wide;
+    }
+
+    private static float ChipWide(CaretakerPen pen, string words) => pen.Width(CaretakerFace.NoteStrong, words) + 24;
+
+    // A small button, for what else to ask.
+    private static bool DrawChip(CaretakerPen pen, string words, float x, float y, float wide)
+    {
+        var (from, to) = (pen.At(x, y), pen.At(x + wide, y + ChipTall));
+        ImGui.SetCursorScreenPos(from);
+        var pressed = ImGui.InvisibleButton($"##caretaker-chip-{words}", to - from);
+        var hovered = ImGui.IsItemHovered();
+        var inset = new Vector2(0.75f * Scale);
+        ImGui.GetWindowDrawList().AddRect(from + inset, to - inset, ImGui.GetColorU32(hovered ? CaretakerColours.Text : CaretakerColours.Edge), ChipTall / 2 * Scale, ImDrawFlags.None, 1.5f * Scale);
+        pen.Write(CaretakerFace.Note, x + ((wide - pen.Width(CaretakerFace.Note, words)) / 2), y, ChipTall, hovered ? CaretakerColours.Text : CaretakerColours.Muted, words);
+        if (hovered)
+        {
+            ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+        }
+
+        Outline(from, to, ChipTall / 2 * Scale);
+        return pressed;
     }
 
     private void Press(CaretakerButton button, bool pressed, bool ready)

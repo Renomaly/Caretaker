@@ -10,10 +10,10 @@ This repository holds what every plugin shares: how he looks, moves and dresses,
 | `src/Renomaly.Caretaker.Core/Talk` | Small talk, job lines, what the player told him about themselves, how he speaks, and matching a question to a known one |
 | `src/Renomaly.Caretaker.Core/Sharing` | One Caretaker for several plugins: who shows him, who answers, and what plugins tell each other |
 | `src/Renomaly.Caretaker` | Him in the game: the figure, his bubble, carrying, size, head pats, sleep, his own corner, his introduction, the light on the page, and changing jobs |
-| `assets` | The model, the picture on its surface, and eight seasonal outfits, built into the DLL |
+| `assets` | The model, the picture on its surface, eight seasonal outfits, and his two typefaces, built into the DLL |
 | `tests` | Tests for all of it |
 
-`Renomaly.Caretaker.Core` needs neither the game nor Dalamud. `Renomaly.Caretaker` needs Dalamud: a plugin references it and gives him an `ICaretakerHost`, which holds the plugin's windows, colours, typefaces, answers, and what the player chose.
+`Renomaly.Caretaker.Core` needs neither the game nor Dalamud. `Renomaly.Caretaker` needs Dalamud: a plugin references it and gives him an `ICaretakerHost`, which holds the plugin's windows, answers, and what the player chose.
 
 ## One Caretaker for all plugins
 
@@ -29,6 +29,10 @@ Every plugin carries him, and the one with the newest Caretaker shows him. A plu
 Plugins pass only text to each other, through Dalamud. A part that a version doesn't know is ignored. Raise `CaretakerCard.Newest` with everything that changes him. Raise `Speaks` and `Understands` only when older versions couldn't follow any more.
 
 `tests/Renomaly.Caretaker.Pretend` is a second plugin for trying this in the game. Build it, add `CaretakerGuest.dll` to Dalamud's dev plugins, and open it with `/guest`. It's never published.
+
+## One look
+
+His bubble looks the same in every plugin and beside every window. `CaretakerColours` has its colours and `CaretakerFonts` its typefaces, which a plugin makes once, passes on through `ICaretakerLook.Push`, and disposes of. `ICaretakerLook` holds nothing else but whether pictures move.
 
 ## His little acts
 
@@ -54,3 +58,5 @@ What the player wants to be called and their favourite crop are kept by the plug
 ## Licence
 
 Copyright (c) 2026 Renomaly. The code and art are under the [GNU Affero General Public License, version 3 only](LICENSE) (AGPL-3.0-only).
+
+The typefaces in `assets/fonts` are Noto Sans, under the [SIL Open Font License](assets/fonts/OFL.txt).

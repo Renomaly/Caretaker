@@ -25,6 +25,7 @@ public sealed partial class CaretakerStage : ICaretakerFigure
     private const float InWindow = 0.12f;
 
     private readonly ICaretakerHost host;
+    private readonly ITextureProvider textures;
     private readonly IPluginLog log;
 
     // Every plugin draws into the same ImGui, so his windows carry the name of the plugin that shows him.
@@ -88,7 +89,7 @@ public sealed partial class CaretakerStage : ICaretakerFigure
     public CaretakerStage(ICaretakerHost host, ITextureProvider textures, IPluginLog log)
     {
         ArgumentNullException.ThrowIfNull(host);
-        (this.host, this.log) = (host, log);
+        (this.host, this.textures, this.log) = (host, textures, log);
         figureWindow = $"##{host.Name.ToLowerInvariant()}-caretaker";
         bubbleWindow = figureWindow + "-bubble";
         windows = [bubbleWindow, figureWindow];
@@ -254,7 +255,8 @@ public sealed partial class CaretakerStage : ICaretakerFigure
         var seconds = ImGui.GetIO().DeltaTime;
         since += seconds;
         Grow(seconds);
-        using var look = Look.Push();
+        using var style = PushStyle();
+        using var face = Look.Push(CaretakerFace.Body);
         var where = Stand(carried ? held is { } hold ? ImGui.GetMousePos() - hold : place.Feet : put);
         place = where;
         Attend();
@@ -431,14 +433,14 @@ public sealed partial class CaretakerStage : ICaretakerFigure
     private void DrawQuestion(ImDrawListPtr draw, Vector2 from, Vector2 size, bool ready)
     {
         var round = size.Y / 2;
-        draw.AddRectFilled(from, from + size, ImGui.GetColorU32(Look.Surface2), round);
+        draw.AddRectFilled(from, from + size, ImGui.GetColorU32(CaretakerColours.Surface2), round);
         var (entered, active) = (false, false);
         if (ready)
         {
             var hint = reply?.Hint ?? (asked.Length == 0 ? "Ask a question" : "Ask another question");
             var line = ImGui.GetTextLineHeight();
             using (ImRaii.PushColor(ImGuiCol.FrameBg, Vector4.Zero).Push(ImGuiCol.FrameBgHovered, Vector4.Zero).Push(ImGuiCol.FrameBgActive, Vector4.Zero)
-                .Push(ImGuiCol.Text, Look.Text).Push(ImGuiCol.TextDisabled, Look.Muted))
+                .Push(ImGuiCol.Text, CaretakerColours.Text).Push(ImGuiCol.TextDisabled, CaretakerColours.Muted))
             using (ImRaii.PushStyle(ImGuiStyleVar.FramePadding, new Vector2(15 * Scale, (size.Y - line) / 2)))
             {
                 ImGui.SetCursorScreenPos(from);
@@ -455,7 +457,7 @@ public sealed partial class CaretakerStage : ICaretakerFigure
             }
         }
 
-        draw.AddRect(from, from + size, ImGui.GetColorU32(active ? Look.Accent : Look.Border), round, ImDrawFlags.None, 1.5f * Scale);
+        draw.AddRect(from, from + size, ImGui.GetColorU32(active ? CaretakerColours.Accent : CaretakerColours.Border), round, ImDrawFlags.None, 1.5f * Scale);
 
         // The arrow at its end asks, as Enter does.
         var full = question.Trim().Length > 0;
@@ -469,8 +471,8 @@ public sealed partial class CaretakerStage : ICaretakerFigure
         host.Tests?.Press("caretaker.send", ref pressed);
         full = question.Trim().Length > 0;
 #endif
-        draw.AddCircleFilled(middle, reach, ImGui.GetColorU32(!full ? Look.Surface3 : hovered ? Look.AccentHover : Look.Accent), 32);
-        DrawIcon(FontAwesomeIcon.ArrowRight, middle, 13 * Scale, ImGui.GetColorU32(full ? Look.OnAccent : Look.Muted));
+        draw.AddCircleFilled(middle, reach, ImGui.GetColorU32(!full ? CaretakerColours.Surface3 : hovered ? CaretakerColours.AccentHover : CaretakerColours.Accent), 32);
+        DrawIcon(FontAwesomeIcon.ArrowRight, middle, 13 * Scale, ImGui.GetColorU32(full ? CaretakerColours.OnAccent : CaretakerColours.Muted));
         if ((entered || pressed) && full)
         {
             Ask(question.Trim());

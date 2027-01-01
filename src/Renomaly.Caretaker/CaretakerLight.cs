@@ -28,9 +28,6 @@ public sealed partial class CaretakerLight(ICaretakerLook look) : ICaretakerLant
     private float dimTop;
     private double drawnAt;
 
-    /// <summary>Gets the colour of its light, and of the names in what Caretaker says.</summary>
-    public static Vector4 Warm { get; } = new(1, 0.851f, 0.627f, 1);
-
     /// <summary>Gets a value indicating whether pages say where their things are: something is lit, or Caretaker is carried around.</summary>
     public bool Any => all.Count > 0 || seeking == this;
 
@@ -310,7 +307,7 @@ public sealed partial class CaretakerLight(ICaretakerLook look) : ICaretakerLant
         }
 
         draw.AddRectFilled(one.From - edge, one.To + edge, ImGui.GetColorU32(new Vector4(1, 0.706f, 0.353f, 0.07f * part)), round);
-        draw.AddRect(one.From - edge, one.To + edge, ImGui.GetColorU32(Warm with { W = part }), round, ImDrawFlags.None, 2 * scale);
+        draw.AddRect(one.From - edge, one.To + edge, ImGui.GetColorU32(CaretakerColours.Warm with { W = part }), round, ImDrawFlags.None, 2 * scale);
     }
 
     private static double Now() => ImGui.GetTime();
