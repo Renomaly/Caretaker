@@ -23,6 +23,8 @@ public sealed class GuestConfiguration : IPluginConfiguration
 
     public int Size { get; set; } = 100;
 
+    public CaretakerColour Colour { get; set; }
+
     public bool Met { get; set; }
 
     public bool Quiet { get; set; }
@@ -121,6 +123,8 @@ public sealed class GuestPlugin : IDalamudPlugin, ICaretakerHost, ICaretakerSett
     public bool Outfits { get => configuration.Outfits; set => configuration.Outfits = value; }
 
     public int Size { get => configuration.Size; set => configuration.Size = value; }
+
+    public CaretakerColour Colour { get => configuration.Colour; set => configuration.Colour = value; }
 
     public bool Met { get => configuration.Met; set => configuration.Met = value; }
 
@@ -328,6 +332,11 @@ public sealed class GuestWindow(GuestPlugin plugin) : Window("Caretaker Guest###
         {
             plugin.Save();
             caretaker.Dress();
+        }
+
+        if (CaretakerSwatches.Draw(plugin.Colour) is { } colour)
+        {
+            caretaker.Paint(colour);
         }
 
         ImGui.Separator();

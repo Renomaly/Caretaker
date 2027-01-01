@@ -226,7 +226,7 @@ public sealed partial class CaretakerStage
             var y = PadY;
             if (asked.Length > 0)
             {
-                pen.Write(CaretakerFace.Note, PadX, y, AskedLine, CaretakerColours.Muted, pen.Fit(CaretakerFace.Note, asked, Room));
+                pen.Write(CaretakerFace.Note, PadX, y, AskedLine, Paint.Muted, pen.Fit(CaretakerFace.Note, asked, Room));
                 y += AskedLine + 5;
             }
 
@@ -273,7 +273,7 @@ public sealed partial class CaretakerStage
     {
         var to = from + size;
         var round = 18 * Scale;
-        var (fill, edge) = (ImGui.GetColorU32(CaretakerColours.Surface), ImGui.GetColorU32(CaretakerColours.Border));
+        var (fill, edge) = (ImGui.GetColorU32(Paint.Surface), ImGui.GetColorU32(Paint.Border));
         var thick = 1.5f * Scale;
         DrawShadow(draw, from, to, round, 0.9f);
 
@@ -327,12 +327,12 @@ public sealed partial class CaretakerStage
     }
 
     // Three dots that jump one after the other while it looks something up.
-    private static void DrawDots(ImDrawListPtr draw, Vector2 at, float time)
+    private void DrawDots(ImDrawListPtr draw, Vector2 at, float time)
     {
         for (var i = 0; i < 3; i++)
         {
             var up = Math.Max(0, MathF.Sin((time * 9) - (i * 0.9f))) * 6;
-            draw.AddCircleFilled(at + (new Vector2(5 + (i * 17), -up) * Scale), 4.5f * Scale, ImGui.GetColorU32(new Vector4(0.576f, 0.933f, 0.776f, 1)), 20);
+            draw.AddCircleFilled(at + (new Vector2(5 + (i * 17), -up) * Scale), 4.5f * Scale, ImGui.GetColorU32(Paint.IsLight ? Paint.Of(Tone.Good) : new Vector4(0.576f, 0.933f, 0.776f, 1)), 20);
         }
     }
 
@@ -415,7 +415,7 @@ public sealed partial class CaretakerStage
             var x = PadX;
             foreach (var (text, strong) in Parts(speech, line.From, Math.Min(line.To, said)))
             {
-                x = pen.Write(strong ? CaretakerFace.SpeechStrong : CaretakerFace.Speech, x, y, SpeechLine, strong ? CaretakerColours.Warm : CaretakerColours.Text, text);
+                x = pen.Write(strong ? CaretakerFace.SpeechStrong : CaretakerFace.Speech, x, y, SpeechLine, strong ? Paint.Names : Paint.Text, text);
             }
 
             y += SpeechLine;
@@ -542,7 +542,7 @@ public sealed partial class CaretakerStage
             y += 10;
             foreach (var line in pen.Wrap(CaretakerFace.Note, note, Room))
             {
-                pen.Write(CaretakerFace.Note, PadX, y, NoteLine, CaretakerColours.Muted, line);
+                pen.Write(CaretakerFace.Note, PadX, y, NoteLine, Paint.Muted, line);
                 y += NoteLine;
             }
         }
@@ -580,35 +580,35 @@ public sealed partial class CaretakerStage
         }
         else
         {
-            pen.Icon(row.Icon, PadX + 9, y + (row.Whole ? 16 : tall / 2), 13, row.Ink is { } ink ? CaretakerColours.Of(ink) : CaretakerColours.Muted);
+            pen.Icon(row.Icon, PadX + 9, y + (row.Whole ? 16 : tall / 2), 13, row.Ink is { } ink ? Paint.Of(ink) : Paint.Muted);
         }
 
         var end = PadX + Room;
         if (row.Run is not null)
         {
-            pen.Icon(FontAwesomeIcon.ChevronRight, end - 4, y + (tall / 2), 10, CaretakerColours.Faint);
+            pen.Icon(FontAwesomeIcon.ChevronRight, end - 4, y + (tall / 2), 10, Paint.Faint);
             end -= 18;
         }
 
         if (row.Value is { } value)
         {
             var wide = pen.Width(CaretakerFace.Strong, value);
-            pen.Write(CaretakerFace.Strong, end - wide, y, row.Note is null ? tall : 32, CaretakerColours.Of(row.Tone), value);
+            pen.Write(CaretakerFace.Strong, end - wide, y, row.Note is null ? tall : 32, Paint.Of(row.Tone), value);
             end -= wide + 10;
         }
 
         if (row.Note is { } note)
         {
-            pen.Write(CaretakerFace.Strong, x, y + 5, 21, CaretakerColours.Text, pen.Fit(CaretakerFace.Strong, row.Title, end - x));
+            pen.Write(CaretakerFace.Strong, x, y + 5, 21, Paint.Text, pen.Fit(CaretakerFace.Strong, row.Title, end - x));
             var lines = row.Whole ? pen.Wrap(CaretakerFace.Note, note, Room - 28) : [pen.Fit(CaretakerFace.Note, note, PadX + Room - (row.Run is null ? 0 : 18) - x)];
             for (var i = 0; i < lines.Count; i++)
             {
-                pen.Write(CaretakerFace.Note, x, y + 26 + (i * NoteLine), NoteLine, CaretakerColours.Muted, lines[i]);
+                pen.Write(CaretakerFace.Note, x, y + 26 + (i * NoteLine), NoteLine, Paint.Muted, lines[i]);
             }
         }
         else
         {
-            pen.Write(CaretakerFace.Body, x, y, tall, CaretakerColours.Text, pen.Fit(CaretakerFace.Body, row.Title, end - x));
+            pen.Write(CaretakerFace.Body, x, y, tall, Paint.Text, pen.Fit(CaretakerFace.Body, row.Title, end - x));
         }
 
         if (pressed)
@@ -625,8 +625,8 @@ public sealed partial class CaretakerStage
         var pressed = ImGui.InvisibleButton($"##caretaker-{(main ? "main" : "other")}", to - from) && ready;
         var hovered = ImGui.IsItemHovered();
         var draw = ImGui.GetWindowDrawList();
-        draw.AddRectFilled(from, to, ImGui.GetColorU32(main ? hovered ? CaretakerColours.AccentHover : CaretakerColours.Accent : hovered ? CaretakerColours.Surface3 : CaretakerColours.Surface2), ButtonTall / 2 * Scale);
-        var ink = main ? CaretakerColours.OnAccent : CaretakerColours.Text;
+        draw.AddRectFilled(from, to, ImGui.GetColorU32(main ? hovered ? Paint.AccentHover : Paint.Accent : hovered ? Paint.Surface3 : Paint.Surface2), ButtonTall / 2 * Scale);
+        var ink = main ? Paint.OnAccent : Paint.Text;
         pen.Icon(button.Icon, x + 25, y + (ButtonTall / 2), 14, ink);
         pen.Write(CaretakerFace.Strong, x + 38, y, ButtonTall, ink, button.Words);
         Outline(from, to, ButtonTall / 2 * Scale);
@@ -642,15 +642,15 @@ public sealed partial class CaretakerStage
     private static float ChipWide(CaretakerPen pen, string words) => pen.Width(CaretakerFace.NoteStrong, words) + 24;
 
     // A small button, for what else to ask.
-    private static bool DrawChip(CaretakerPen pen, string words, float x, float y, float wide)
+    private bool DrawChip(CaretakerPen pen, string words, float x, float y, float wide)
     {
         var (from, to) = (pen.At(x, y), pen.At(x + wide, y + ChipTall));
         ImGui.SetCursorScreenPos(from);
         var pressed = ImGui.InvisibleButton($"##caretaker-chip-{words}", to - from);
         var hovered = ImGui.IsItemHovered();
         var inset = new Vector2(0.75f * Scale);
-        ImGui.GetWindowDrawList().AddRect(from + inset, to - inset, ImGui.GetColorU32(hovered ? CaretakerColours.Text : CaretakerColours.Edge), ChipTall / 2 * Scale, ImDrawFlags.None, 1.5f * Scale);
-        pen.Write(CaretakerFace.Note, x + ((wide - pen.Width(CaretakerFace.Note, words)) / 2), y, ChipTall, hovered ? CaretakerColours.Text : CaretakerColours.Muted, words);
+        ImGui.GetWindowDrawList().AddRect(from + inset, to - inset, ImGui.GetColorU32(hovered ? Paint.Text : Paint.Edge), ChipTall / 2 * Scale, ImDrawFlags.None, 1.5f * Scale);
+        pen.Write(CaretakerFace.Note, x + ((wide - pen.Width(CaretakerFace.Note, words)) / 2), y, ChipTall, hovered ? Paint.Text : Paint.Muted, words);
         if (hovered)
         {
             ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);

@@ -44,12 +44,23 @@ public class SharingRulesTests
             News = true,
             Window = "Curio###main",
             SetUp = "Set-up###setup",
-            Choices = new CaretakerChoices { Shown = false, Brings = true, Outfits = false, Size = 130, Quiet = true, Met = true, At = new Vector2(12.5f, -3), Corner = new Vector2(7, 8), CalledBy = "Captain", FavouriteCrop = "Old World Figs", ChangedAt = 1_798_675_200_123 },
+            Choices = new CaretakerChoices { Shown = false, Brings = true, Outfits = false, Size = 130, Colour = CaretakerColour.Plum, Quiet = true, Met = true, At = new Vector2(12.5f, -3), Corner = new Vector2(7, 8), CalledBy = "Captain", FavouriteCrop = "Old World Figs", ChangedAt = 1_798_675_200_123 },
         };
         Assert.Equal(card, CaretakerCard.Read(card.Write(), out var gone));
         Assert.False(gone);
         Assert.Equal("Curio", CaretakerCard.Read(CaretakerCard.Goodbye("Curio"), out gone)?.Id);
         Assert.True(gone);
+    }
+
+    [Fact]
+    public void AnOlderCaretakerDoesNotTakeTheColourAway()
+    {
+        // As EstateKeeper's release with pull request 213 says it: without a colour.
+        const string Older = """{"id":"EstateKeeper","choices":{"size":140,"changed":9000}}""";
+        var theirs = CaretakerCard.Read(Older, out _)!.Choices;
+        var counts = CaretakerChoices.Newest(new CaretakerChoices { Colour = CaretakerColour.Plum, ChangedAt = 1000 }, theirs);
+        Assert.Equal((CaretakerColour.Plum, 140, 9000), (counts.Colour!.Value, counts.Size, counts.ChangedAt));
+        Assert.Null(CaretakerCard.Read("""{"id":"Curio","choices":{"colour":"Mauve"}}""", out _)!.Choices.Colour);
     }
 
     [Fact]

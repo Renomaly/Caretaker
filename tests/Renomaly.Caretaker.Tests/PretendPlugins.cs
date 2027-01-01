@@ -145,6 +145,8 @@ internal sealed class PretendPlugin : ICaretakerHost, ICaretakerSettings, ICaret
 
     public int Size { get; set; } = 100;
 
+    public CaretakerColour Colour { get; set; }
+
     public bool Met { get; set; }
 
     public bool Quiet { get; set; }

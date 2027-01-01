@@ -97,6 +97,9 @@ public interface ICaretakerSettings : IMemoryKept
     /// <summary>Gets or sets how large he is, in percent of how he comes.</summary>
     int Size { get; set; }
 
+    /// <summary>Gets or sets the colour of his bubble.</summary>
+    CaretakerColour Colour { get; set; }
+
     /// <summary>Gets or sets a value indicating whether he has told the player who he is.</summary>
     bool Met { get; set; }
 

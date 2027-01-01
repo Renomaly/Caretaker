@@ -21,6 +21,9 @@ public sealed record CaretakerChoices
     /// <summary>Gets how large he is, in percent.</summary>
     public int Size { get; init; } = 100;
 
+    /// <summary>Gets the colour of his bubble, or null from a plugin whose Caretaker has no such choice yet, or not that colour.</summary>
+    public CaretakerColour? Colour { get; init; } = CaretakerColour.Ocean;
+
     /// <summary>Gets a value indicating whether he stands there without his field for questions.</summary>
     public bool Quiet { get; init; }
 
@@ -52,7 +55,10 @@ public sealed record CaretakerChoices
     {
         ArgumentNullException.ThrowIfNull(mine);
         ArgumentNullException.ThrowIfNull(theirs);
-        return (theirs.ChangedAt > mine.ChangedAt ? theirs : mine) with { Met = mine.Met || theirs.Met };
+        var (newer, older) = theirs.ChangedAt > mine.ChangedAt ? (theirs, mine) : (mine, theirs);
+
+        // A plugin that doesn't know his colour mustn't take the player's away when something else is changed there.
+        return newer with { Met = mine.Met || theirs.Met, Colour = newer.Colour ?? older.Colour };
     }
 
     /// <summary>Gets the same, changed now. Also with a clock that was put back it's later than what was there.</summary>
@@ -72,7 +78,7 @@ public sealed record CaretakerChoices
         ["quiet"] = Quiet,
         ["met"] = Met,
         ["changed"] = ChangedAt,
-    }.With("at", Parcel.Of(At)).With("corner", Parcel.Of(Corner)).With("called", CalledBy).With("crop", FavouriteCrop);
+    }.With("colour", Colour?.ToString()).With("at", Parcel.Of(At)).With("corner", Parcel.Of(Corner)).With("called", CalledBy).With("crop", FavouriteCrop);
 
     internal static CaretakerChoices Read(JsonObject from) => new()
     {
@@ -80,6 +86,7 @@ public sealed record CaretakerChoices
         Brings = from.Is("brings"),
         Outfits = from.Is("outfits", true),
         Size = Math.Clamp(from.Whole("size", 100), CaretakerPlace.Smallest, CaretakerPlace.Largest),
+        Colour = from.One<CaretakerColour>("colour"),
         Quiet = from.Is("quiet"),
         Met = from.Is("met"),
         At = from.Point("at"),

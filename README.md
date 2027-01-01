@@ -34,6 +34,8 @@ Plugins pass only text to each other, through Dalamud. A part that a version doe
 
 His bubble looks the same in every plugin and beside every window. `CaretakerColours` has its colours and `CaretakerFonts` its typefaces, which a plugin makes once, passes on through `ICaretakerLook.Push`, and disposes of. `ICaretakerLook` holds nothing else but whether pictures move.
 
+Players pick the bubble's colour from a small set, and it counts in every plugin like their other choices. A plugin keeps it as `Colour`, draws `CaretakerSwatches` in its settings, and gives what was picked to `CaretakerShare.Paint`.
+
 ## His little acts
 
 `CaretakerSkits` holds them, and `PropMesh` builds what he holds out of simple shapes. A plugin has him do one with an answer through `CaretakerReply.Mood`, such as `CaretakerAct.Water` for a garden, `CaretakerAct.Sold` for a plot, or `CaretakerAct.Job` with the job's number in `CaretakerReply.Job`. When nobody needs him, `CaretakerPastime` picks one now and then. Players who turned moving pictures off don't see them.

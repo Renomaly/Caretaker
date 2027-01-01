@@ -16,11 +16,11 @@ public sealed partial class CaretakerStage
     }
 
     // What ImGui draws itself in his windows: the field for questions, and where the keyboard is.
-    private static StylePushed PushStyle() => new(
-        ImRaii.PushColor(ImGuiCol.Text, CaretakerColours.Text)
-            .Push(ImGuiCol.TextDisabled, CaretakerColours.Faint)
-            .Push(ImGuiCol.TextSelectedBg, CaretakerColours.Accent with { W = 0.35f })
-            .Push(ImGuiCol.NavHighlight, CaretakerColours.Accent),
+    private StylePushed PushStyle() => new(
+        ImRaii.PushColor(ImGuiCol.Text, Paint.Text)
+            .Push(ImGuiCol.TextDisabled, Paint.Faint)
+            .Push(ImGuiCol.TextSelectedBg, Paint.Accent with { W = 0.35f })
+            .Push(ImGuiCol.NavHighlight, Paint.Accent),
         ImRaii.PushStyle(ImGuiStyleVar.FrameBorderSize, 0f).Push(ImGuiStyleVar.FrameRounding, 18 * Scale));
 
     private readonly record struct StylePushed(ImRaii.ColorDisposable Colours, ImRaii.StyleDisposable Shapes) : IDisposable
@@ -39,7 +39,7 @@ public sealed partial class CaretakerStage
         var round = Math.Min(11 * Scale, (4 * Scale) + (side / 8));
         if (icon == 0)
         {
-            draw.AddRectFilled(at, at + new Vector2(side), ImGui.GetColorU32(CaretakerColours.Surface2), round);
+            draw.AddRectFilled(at, at + new Vector2(side), ImGui.GetColorU32(Paint.Surface2), round);
             return;
         }
 
@@ -49,13 +49,13 @@ public sealed partial class CaretakerStage
         draw.AddImageRounded(picture.Handle, at, at + new Vector2(side), half, Vector2.One - half, ImGui.GetColorU32(Vector4.One), round);
     }
 
-    private static void Rule(Vector2 at, float width) =>
-        ImGui.GetWindowDrawList().AddLine(at, at + new Vector2(width, 0), ImGui.GetColorU32(CaretakerColours.Border), Scale);
+    private void Rule(Vector2 at, float width) =>
+        ImGui.GetWindowDrawList().AddLine(at, at + new Vector2(width, 0), ImGui.GetColorU32(Paint.Border), Scale);
 
-    private static void LightRow(Vector2 min, Vector2 max)
+    private void LightRow(Vector2 min, Vector2 max)
     {
         var out8 = new Vector2(8 * Scale, 0);
-        ImGui.GetWindowDrawList().AddRectFilled(min - out8, max + out8, ImGui.GetColorU32(CaretakerColours.Surface with { W = 0.6f }), 10 * Scale);
+        ImGui.GetWindowDrawList().AddRectFilled(min - out8, max + out8, ImGui.GetColorU32(Paint.Surface with { W = 0.6f }), 10 * Scale);
     }
 
     // Around what the keyboard is on.

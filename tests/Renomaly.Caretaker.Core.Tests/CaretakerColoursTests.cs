@@ -5,23 +5,27 @@ namespace Renomaly.Caretaker.Tests;
 /// <summary>Everything in his bubble can be read: 4.5 is the least for text by the WCAG formula.</summary>
 public class CaretakerColoursTests
 {
-    [Fact]
-    public void WordsCanBeReadOnTheBubble()
+    public static TheoryData<CaretakerColour> Names => [.. Enum.GetValues<CaretakerColour>()];
+
+    [Theory]
+    [MemberData(nameof(Names))]
+    public void WordsCanBeRead(CaretakerColour name)
     {
-        foreach (var ink in new[] { CaretakerColours.Text, CaretakerColours.Warm, CaretakerColours.Muted, CaretakerColours.Faint }.Concat(Enum.GetValues<Tone>().Select(CaretakerColours.Of)))
+        var colours = CaretakerColours.In(name);
+        Assert.Equal(name, colours.Colour);
+        foreach (var ink in new[] { colours.Text, colours.Names, colours.Muted, colours.Faint }.Concat(Enum.GetValues<Tone>().Select(colours.Of)))
         {
-            Assert.InRange(Contrast(ink, CaretakerColours.Surface), 4.5, 21);
+            Assert.InRange(Contrast(ink, colours.Surface), 4.5, 21);
         }
+
+        Assert.InRange(Contrast(colours.Text, colours.Surface3), 4.5, 21);
+        Assert.InRange(Contrast(colours.Muted, colours.Surface2), 4.5, 21);
+        Assert.InRange(Contrast(colours.OnAccent, colours.Accent), 4.5, 21);
+        Assert.InRange(Contrast(colours.OnAccent, colours.AccentHover), 4.5, 21);
     }
 
     [Fact]
-    public void WordsCanBeReadOnHisButtonsAndField()
-    {
-        Assert.InRange(Contrast(CaretakerColours.Text, CaretakerColours.Surface3), 4.5, 21);
-        Assert.InRange(Contrast(CaretakerColours.Muted, CaretakerColours.Surface2), 4.5, 21);
-        Assert.InRange(Contrast(CaretakerColours.OnAccent, CaretakerColours.Accent), 4.5, 21);
-        Assert.InRange(Contrast(CaretakerColours.OnAccent, CaretakerColours.AccentHover), 4.5, 21);
-    }
+    public void AColourThatIsNotThereGivesTheFirst() => Assert.Equal(CaretakerColour.Ocean, CaretakerColours.In((CaretakerColour)99).Colour);
 
     private static double Contrast(Vector4 a, Vector4 b)
     {

@@ -340,6 +340,18 @@ public class SharingTests
     }
 
     [Fact]
+    public void HisColourIsTheSameInAll()
+    {
+        var (curio, estate) = Two();
+        estate.Share.Paint(CaretakerColour.Plum);
+        Assert.Equal((CaretakerColour.Plum, CaretakerColour.Plum), (curio.Colour, estate.Colour));
+        Assert.True(estate.Saves > 0 && curio.Saves > 0);
+        var late = game.Load("ChromaLink");
+        game.Seconds();
+        Assert.Equal(CaretakerColour.Plum, late.Colour);
+    }
+
+    [Fact]
     public void EstateKeepersPlayersKeepWhatTheyChose()
     {
         // From before there was a time to note, beside a plugin that has just been installed.
