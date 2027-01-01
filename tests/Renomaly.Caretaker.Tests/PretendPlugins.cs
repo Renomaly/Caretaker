@@ -11,6 +11,15 @@ internal sealed class PretendGame
     /// <summary>Gets or sets a value indicating whether an EstateKeeper from before he was shared runs.</summary>
     public bool OldEstateKeeper { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether EstateKeeper is installed but turned off.</summary>
+    public bool EstateKeeperIsOff { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the plugins came from Renomaly's list.</summary>
+    public bool FromTheList { get; set; } = true;
+
+    /// <summary>Gets what was searched for in Dalamud's installer.</summary>
+    public List<string> Searched { get; } = [];
+
     /// <summary>Gets everything that went wrong in a plugin's Caretaker.</summary>
     public List<string> Troubles { get; } = [];
 
@@ -77,6 +86,8 @@ internal sealed class PretendGame
             plugin.Wire.Hears?.Invoke(text);
         }
     }
+
+    public bool Has(string plugin) => all.Exists(p => p.Name == plugin);
 
     public string? Ask(string plugin, string text) => all.Find(p => p.Name == plugin)?.Wire.Answers?.Invoke(text);
 }
@@ -226,6 +237,12 @@ internal sealed class PretendWire(PretendGame game, string me) : ICaretakerWire
     public string? Ask(string plugin, string text) => game.Ask(plugin, text);
 
     public bool OlderRuns(IReadOnlySet<string> heard) => game.OldEstateKeeper && !heard.Contains("EstateKeeper");
+
+    public bool HasEstateKeeper => game.OldEstateKeeper || game.EstateKeeperIsOff || game.Has("EstateKeeper");
+
+    public bool FindsPlugins => game.FromTheList;
+
+    public void ShowPlugin(string plugin) => game.Searched.Add(plugin);
 
     public void Dispose() => (Ticks, Hears, Answers) = (null, null, null);
 }

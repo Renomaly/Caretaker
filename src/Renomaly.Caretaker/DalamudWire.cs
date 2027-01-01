@@ -1,3 +1,4 @@
+using Dalamud.Interface;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Ipc;
 using Dalamud.Plugin.Services;
@@ -77,6 +78,15 @@ public sealed class DalamudWire : ICaretakerWire
     /// <inheritdoc/>
     public bool OlderRuns(IReadOnlySet<string> heard) =>
         OlderCaretaker.Runs(pi.InstalledPlugins.Select(p => (p.InternalName, p.IsLoaded, (Version?)p.Version)), heard, name => pi.GetIpcSubscriber<bool>(name + ".Instance.StandingBy").InvokeFunc());
+
+    /// <inheritdoc/>
+    public bool HasEstateKeeper => HomeQuestions.IsInstalled(pi.InstalledPlugins.Select(p => p.InternalName));
+
+    /// <inheritdoc/>
+    public bool FindsPlugins => !pi.IsDev && pi.SourceRepository.Contains("Renomaly/Renomaly-Plugins", StringComparison.OrdinalIgnoreCase);
+
+    /// <inheritdoc/>
+    public void ShowPlugin(string plugin) => pi.OpenPluginInstallerTo(PluginInstallerOpenKind.AllPlugins, plugin);
 
     /// <inheritdoc/>
     public void Dispose()

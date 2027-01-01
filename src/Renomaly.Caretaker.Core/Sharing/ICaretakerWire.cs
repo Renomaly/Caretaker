@@ -28,4 +28,14 @@ public interface ICaretakerWire : IDisposable
     /// <summary>Whether an EstateKeeper from before he was shared runs (see <see cref="OlderCaretaker"/>).</summary>
     /// <param name="heard">The plugins that share him.</param>
     bool OlderRuns(IReadOnlySet<string> heard);
+
+    /// <summary>Gets a value indicating whether EstateKeeper is installed, also when it's turned off.</summary>
+    bool HasEstateKeeper { get; }
+
+    /// <summary>Gets a value indicating whether the player finds Renomaly's other plugins in Dalamud's installer, because this one came from there.</summary>
+    bool FindsPlugins { get; }
+
+    /// <summary>Opens Dalamud's plugin installer with a plugin's name in its search field. It installs nothing.</summary>
+    /// <param name="plugin">The name.</param>
+    void ShowPlugin(string plugin);
 }

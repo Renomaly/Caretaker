@@ -35,7 +35,8 @@ public interface ICaretakerHost
 
 #endif
     /// <summary>
-    /// Says whether a question is one for this plugin. Asked only while another plugin with Caretaker runs too. It looks at
+    /// Says whether a question is one for this plugin. Asked while another plugin with Caretaker runs too, and
+    /// for a question about homes while EstateKeeper isn't installed. It looks at
     /// nothing but the words and changes nothing, because another plugin may answer.
     /// </summary>
     /// <param name="words">The question, as the player wrote it.</param>

@@ -19,6 +19,9 @@ public sealed partial class CaretakerShare
     private string? last;
     private string? asks;
 
+    // He has named EstateKeeper in this conversation, and doesn't again.
+    private bool named;
+
     private void Toggle(string from, Vector2 face)
     {
         var moves = figure.IsOut && beside != from;
@@ -93,20 +96,41 @@ public sealed partial class CaretakerShare
         List<CaretakerCard> others = [.. circle.Others];
         if (asks is { } button && (button == me || others.Exists(o => o.Id == button)))
         {
-            return From(button, words);
+            return Elsewhere(words, () => [button == me ? host.Claim(words) : Claims(button, words)]) ?? From(button, words);
         }
 
         if (others.Count == 0)
         {
-            return From(me, words);
+            return Elsewhere(words, () => [host.Claim(words)]) ?? From(me, words);
         }
 
         List<(string Id, CaretakerClaim Claim)> claims = [(me, host.Claim(words)), .. others.Select(o => (o.Id, Claims(o.Id, words)))];
+        if (Elsewhere(words, () => claims.Select(c => c.Claim)) is { } elsewhere)
+        {
+            return elsewhere;
+        }
+
         var who = CaretakerClaims.Decide(claims, last, beside);
         return who.Count == 1 ? From(who[0], words) : new("I can answer that in more ways than one. Which did you have in mind?")
         {
             Looks = false,
             Chips = [.. who.Select(w => new CaretakerButton(circle.Of(w)?.Title ?? w, FontAwesomeIcon.Question, () => figure.Tell(From(w, words), words), $"which.{w}"))],
+        };
+    }
+
+    // A question about homes that no plugin here knows, without EstateKeeper: he says once where he'd know it.
+    private CaretakerReply? Elsewhere(string words, Func<IEnumerable<CaretakerClaim>> claims)
+    {
+        if (named || wire is null || !HomeQuestions.Is(words) || wire.HasEstateKeeper || claims().Any(c => c != CaretakerClaim.No))
+        {
+            return null;
+        }
+
+        (named, last) = (true, null);
+        return new(HomeQuestions.Says)
+        {
+            Looks = false,
+            Other = wire.FindsPlugins ? new("Show me", FontAwesomeIcon.Search, () => wire.ShowPlugin(HomeQuestions.Plugin)) { Ends = true } : null,
         };
     }
 
@@ -253,7 +277,7 @@ public sealed partial class CaretakerShare
 
         public void Forget()
         {
-            all.last = null;
+            (all.last, all.named) = (null, false);
             all.host.Forget();
             foreach (var plugin in all.talked)
             {

@@ -613,6 +613,59 @@ public class SharingTests
         Assert.Empty(game.Troubles);
     }
 
+    /// <summary>Without EstateKeeper he says once per conversation where he'd know it (Renomaly, 2027-01-01).</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WithoutEstateKeeperHeSaysWhereHeKnowsHomes(bool another)
+    {
+        var curio = game.Load("Curio").Know("Which plot has a mount?", "None.").Know("Any housing minions for sale?", "Two.", CaretakerClaim.Maybe);
+        if (another)
+        {
+            game.Load("ChromaLink");
+        }
+
+        game.Seconds(2);
+        curio.Share.Toggle(Face);
+        foreach (var (question, known) in new[] { ("Which plot has a mount?", "None."), ("Any housing minions for sale?", "Two.") })
+        {
+            Shower().Ask(question);
+            Assert.Equal(known, Shower().Says);
+        }
+
+        const string Draw = "When is the next lottery draw?";
+        Shower().Ask(Draw);
+        Assert.Equal(Speech.Of(HomeQuestions.Says).Text, Shower().Says);
+        Assert.DoesNotContain($"asked: {Draw}", curio.Did);
+        Shower().Reply!.Other!.Run();
+        Assert.Equal(["EstateKeeper"], game.Searched);
+        Shower().Ask(Draw);
+        Assert.Equal("Curio doesn't know.", Shower().Says);
+
+        // In the next conversation again, and for a button's question too.
+        curio.Share.Toggle(Face);
+        game.FromTheList = false;
+        curio.Share.Ask(Draw);
+        Assert.Equal(Speech.Of(HomeQuestions.Says).Text, Shower().Says);
+        Assert.Null(Shower().Reply!.Other);
+        Assert.Empty(game.Troubles);
+    }
+
+    [Fact]
+    public void AnEstateKeeperThatsInstalledIsNeverToBeInstalled()
+    {
+        game.EstateKeeperIsOff = true;
+        var curio = game.Load("Curio");
+        game.Seconds();
+        curio.Share.Ask("When is the next lottery draw?");
+        Assert.Equal("Curio doesn't know.", curio.Figure.Says);
+        game.EstateKeeperIsOff = false;
+        game.Load("EstateKeeper");
+        game.Seconds(2);
+        Shower().Ask("When is the next lottery draw?");
+        Assert.DoesNotContain("Install", Shower().Says, StringComparison.Ordinal);
+    }
+
     private (PretendPlugin Curio, PretendPlugin Estate) Two()
     {
         var pair = (game.Load("Curio"), game.Load("EstateKeeper"));
