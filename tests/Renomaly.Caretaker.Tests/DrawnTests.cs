@@ -116,7 +116,8 @@ public sealed unsafe class DrawnTests : IDisposable
 
         float Tall(string name)
         {
-            curio.Stage.Tell(new CaretakerReply("Which one?") { Looks = false, Rows = [new(name, FontAwesomeIcon.Home) { Note = "A wall", Value = "148,000 gil" }] });
+            // With a picture, as an icon needs Dalamud's own typeface.
+            curio.Stage.Tell(new CaretakerReply("Which one?") { Looks = false, Rows = [new(name, FontAwesomeIcon.Home) { Picture = 0, Note = "A wall", Value = "148,000 gil" }] });
             Frames(300);
             return ImGuiP.FindWindowByName("##curio-caretaker-bubble").Size.Y;
         }
