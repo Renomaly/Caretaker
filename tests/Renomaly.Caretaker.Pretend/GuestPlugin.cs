@@ -38,6 +38,8 @@ public sealed class GuestConfiguration : IPluginConfiguration
     public string? FavouriteCrop { get; set; }
 
     public long ChangedAt { get; set; }
+
+    public string? ChangeTimes { get; set; }
 }
 
 /// <summary>
@@ -139,6 +141,8 @@ public sealed class GuestPlugin : IDalamudPlugin, ICaretakerHost, ICaretakerSett
     public string? FavouriteCrop { get => configuration.FavouriteCrop; set => configuration.FavouriteCrop = value; }
 
     public long ChangedAt { get => configuration.ChangedAt; set => configuration.ChangedAt = value; }
+
+    public string? ChangeTimes { get => configuration.ChangeTimes; set => configuration.ChangeTimes = value; }
 
     public void Save() => pi.SavePluginConfig(configuration);
 

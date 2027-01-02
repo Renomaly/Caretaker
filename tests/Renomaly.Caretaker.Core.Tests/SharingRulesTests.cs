@@ -44,7 +44,7 @@ public class SharingRulesTests
             News = true,
             Window = "Curio###main",
             SetUp = "Set-up###setup",
-            Choices = new CaretakerChoices { Shown = false, Brings = true, Outfits = false, Size = 130, Colour = CaretakerColour.Plum, Quiet = true, Met = true, At = new Vector2(12.5f, -3), Corner = new Vector2(7, 8), CalledBy = "Captain", FavouriteCrop = "Old World Figs", ChangedAt = 1_798_675_200_123 },
+            Choices = new CaretakerChoices { Shown = false, Brings = true, Outfits = false, Size = 130, Colour = CaretakerColour.Plum, Quiet = true, Met = true, At = new Vector2(12.5f, -3), Corner = new Vector2(7, 8), CalledBy = "Captain", FavouriteCrop = "Old World Figs", ChangedAt = 1_798_675_200_123, Times = "size:12" },
         };
         Assert.Equal(card, CaretakerCard.Read(card.Write(), out var gone));
         Assert.False(gone);
@@ -66,8 +66,28 @@ public class SharingRulesTests
     [Fact]
     public void AClockThatWasPutBackChangesNothing()
     {
-        var changed = new CaretakerChoices().Changed(DateTimeOffset.UnixEpoch, 5_000);
+        var changed = (new CaretakerChoices { Size = 90 }).Changed(DateTimeOffset.UnixEpoch, new CaretakerChoices { ChangedAt = 5_000 });
         Assert.Equal(5_001, changed.ChangedAt);
+    }
+
+    [Fact]
+    public void EachSettingCountsByItself()
+    {
+        // One plugin ran alone with an old size, and only its colour was changed there.
+        static DateTimeOffset At(long time) => DateTimeOffset.FromUnixTimeMilliseconds(time);
+        var old = new CaretakerChoices { Size = 90, ChangedAt = 1000 };
+        var mine = (old with { Size = 99 }).Changed(At(2000), old);
+        var theirs = (old with { Colour = CaretakerColour.Plum }).Changed(At(3000), old);
+        foreach (var counts in new[] { CaretakerChoices.Newest(mine, theirs), CaretakerChoices.Newest(theirs, mine) })
+        {
+            Assert.Equal((99, CaretakerColour.Plum, 3000), (counts.Size, counts.Colour!.Value, counts.ChangedAt));
+            Assert.Equal(counts, CaretakerChoices.Newest(counts, mine));
+            Assert.Equal(counts, CaretakerChoices.Newest(counts, theirs));
+        }
+
+        Assert.Equal(CaretakerChoices.Newest(mine, theirs), CaretakerChoices.Newest(theirs, mine));
+        var odd = new CaretakerChoices { Size = 120, ChangedAt = 4000, Times = "size:x,colour,,:,nothing:5,size:-3" };
+        Assert.Equal((120, 4000), (CaretakerChoices.Newest(mine, odd).Size, CaretakerChoices.Newest(mine, odd).ChangedAt));
     }
 
     [Fact]
