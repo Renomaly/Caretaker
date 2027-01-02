@@ -1,0 +1,46 @@
+name: Update plugins
+
+# When he changed on main and the tests passed, every plugin that has him gets a pull request with the new version.
+# It never merges one. It needs the secret PLUGINS_TOKEN: a fine-grained token for the plugins' repositories alone, with
+# Contents and Pull requests set to "Read and write". Without the secret it does nothing. With GitHub's own token a
+# plugin's tests would wait for a click, and it can't reach other repositories.
+on:
+  workflow_run:
+    workflows: [Tests]
+    types: [completed]
+  workflow_call:
+    secrets:
+      PLUGINS_TOKEN:
+        required: false
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: update-plugins
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Update plugins
+    # Anyone can open a pull request here, so only the tests of a push to main count. The script picks the version itself.
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_branch == 'main'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Open the pull requests
+        run: python3 .github/scripts/update_plugins.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLUGINS_TOKEN: ${{ secrets.PLUGINS_TOKEN }}

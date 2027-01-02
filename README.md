@@ -30,6 +30,14 @@ Plugins pass only text to each other, through Dalamud. A part that a version doe
 
 `tests/Renomaly.Caretaker.Pretend` is a second plugin for trying this in the game. Build it, add `CaretakerGuest.dll` to Dalamud's dev plugins, and open it with `/guest`. It's never published.
 
+## Updating plugins
+
+Every plugin is built with its own copy of him. Once a change to `src` or `assets` is on main and its tests pass, `.github/workflows/update-plugins.yml` opens a pull request in each plugin that has him as the submodule `shared/Caretaker`. It lists what's new, the QA notes, and what the plugin may have to add. It never merges one.
+
+- Changes that come while it's open are added to it as new commits. While another pull request in the plugin moves him, it waits, and looks again once a day.
+- Write what plugins have to add in a pull request here, in a paragraph that begins with `**For plugins that use him:**`. It's passed on with the "QA notes" section.
+- Another plugin needs a line in `PLUGINS` in `.github/scripts/update_plugins.py`, and the token in the secret `PLUGINS_TOKEN` has to reach its repository.
+
 ## One look
 
 His bubble looks the same in every plugin and beside every window. `CaretakerColours` has its colours and `CaretakerFonts` its typefaces, which a plugin makes once, passes on through `ICaretakerLook.Push`, and disposes of. `ICaretakerLook` holds nothing else but whether pictures move.
