@@ -67,12 +67,6 @@ public readonly record struct CaretakerPlace(Vector2 Feet, bool Mirrored, bool P
     /// <param name="scale">The UI scale.</param>
     public (Vector2 From, Vector2 To) Body(float scale) => (Feet + (new Vector2(-72, -Tall) * scale * Size), Feet + (new Vector2(LanternSide - 6, 0) * scale * Size));
 
-    /// <summary>Gets how large a window has to be for Caretaker to stand in it.</summary>
-    /// <param name="taller">How much taller it is with what it wears.</param>
-    /// <param name="size">How large the player made it.</param>
-    /// <param name="scale">The UI scale.</param>
-    public static Vector2 Needs(float taller, float size, float scale) => new Vector2(HandSide + LanternSide, Tall + taller + (2 * Shadow)) * scale * size;
-
     /// <summary>Whether it's about where it stands by itself, beside the window.</summary>
     /// <param name="feet">Where its feet are.</param>
     /// <param name="window">the plugin's window, or null while it's closed.</param>
@@ -89,7 +83,7 @@ public readonly record struct CaretakerPlace(Vector2 Feet, bool Mirrored, bool P
     /// </summary>
     /// <param name="size">How large the player made Caretaker.</param>
     /// <param name="tall">How tall the bubble is as it comes, at 100% UI scale, or 0 when that isn't known yet.</param>
-    /// <param name="room">How large the screen is, or what of the window it stands within can be seen.</param>
+    /// <param name="room">How large the screen is.</param>
     /// <param name="scale">The UI scale.</param>
     public static float BubbleFor(float size, float tall, Vector2 room, float scale)
     {
@@ -187,7 +181,7 @@ public readonly record struct CaretakerPlace(Vector2 Feet, bool Mirrored, bool P
                 break;
             }
 
-            bubble = MathF.Max(LeastBubble, (MathF.Ceiling((bubble * 20) - 0.01f) - 1) / 20);
+            bubble = Smaller(bubble);
         }
 
         return bubble;
@@ -243,7 +237,7 @@ public readonly record struct CaretakerPlace(Vector2 Feet, bool Mirrored, bool P
         // was dragged down over the screen's lower edge (DalamudQA, 2026-12-30): it steps aside then.
         var from = Vector2.Max(over.At, screen.At);
         var room = Vector2.Min(over.At + over.Size, screen.At + screen.Size) - from;
-        var needs = Needs(taller, size, scale);
+        var needs = new Vector2(HandSide + LanternSide, Tall + taller + (2 * Shadow)) * scale * size;
         var fits = room.X >= needs.X && room.Y >= needs.Y;
         if (!fits || room.Y < bubble + (2 * Edge * scale))
         {
@@ -317,6 +311,50 @@ public readonly record struct CaretakerPlace(Vector2 Feet, bool Mirrored, bool P
             return it with { Feet = it.Feet with { X = Math.Clamp(MathF.Round(it.Feet.X + way), least, MathF.Max(least, last - (LanternSide * scale * size))) } };
         }
     }
+
+    /// <summary>
+    /// The same with its bubble as large as there's room for where it then stands. Beside the window that's the screen's, and
+    /// within it what can be seen of that. A narrow window it's clear of changes nothing (Curio, 2027-01-02).
+    /// </summary>
+    /// <param name="put">Where the player put its feet, or null to stand beside the window.</param>
+    /// <param name="window">the plugin's window.</param>
+    /// <param name="over">The window of the system, which can hold others too.</param>
+    /// <param name="stage">Where it can stand beside that: the game's window, or the screen it was put on.</param>
+    /// <param name="screen">The screen.</param>
+    /// <param name="scale">The UI scale.</param>
+    /// <param name="tall">How tall the bubble is as it comes, at 100% UI scale, 0 for none.</param>
+    /// <param name="taller">How much taller it is with what it wears.</param>
+    /// <param name="size">How large the player made it.</param>
+    /// <param name="unseen">Whether only the bubble shows. Nothing shows its size then, so that stays as it comes.</param>
+    /// <param name="dragged">Whether the player is moving the window right now.</param>
+    /// <returns>Its place, and the part of the window it stands within, or null when it's clear of that.</returns>
+    public static (CaretakerPlace Place, (Vector2 At, Vector2 Size)? Within) FindClearSized(
+        Vector2? put, (Vector2 At, Vector2 Size) window, (Vector2 At, Vector2 Size) over, (Vector2 At, Vector2 Size) stage, (Vector2 At, Vector2 Size) screen, float scale, float tall, float taller, float size, bool unseen, bool dragged)
+    {
+        var bubble = unseen ? 1 : tall > 0 ? BubbleAt(put, window, stage, scale, tall, taller, size) : BubbleFor(size, 0, stage.Size, scale);
+        while (true)
+        {
+            var found = FindClear(put, window, over, stage, screen, scale, tall * scale * bubble, taller, size, unseen, dragged, bubble);
+
+            // A window on its way past it changes nothing either.
+            if (unseen || tall <= 0 || bubble <= LeastBubble || (dragged && put is not null))
+            {
+                return found;
+            }
+
+            // All of it shows, and Caretaker too, or a smaller one is tried.
+            var (from, to) = found.Place.Paper(scale, tall * scale * bubble, false);
+            var (at, room) = found.Within ?? stage;
+            if (from.X >= at.X && from.Y >= at.Y && to.X <= at.X + room.X && to.Y <= at.Y + room.Y && (found.Within is not null || (!Meets((from, to), over, scale) && !Meets(found.Place.Body(scale), over, scale))))
+            {
+                return found;
+            }
+
+            bubble = Smaller(bubble);
+        }
+    }
+
+    private static float Smaller(float bubble) => MathF.Max(LeastBubble, (MathF.Ceiling((bubble * 20) - 0.01f) - 1) / 20);
 
     // It may reach over the window's edge a little, as it does when it stands beside it.
     private static bool Meets((Vector2 From, Vector2 To) one, (Vector2 At, Vector2 Size) over, float scale) =>

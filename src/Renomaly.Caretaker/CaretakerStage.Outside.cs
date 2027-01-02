@@ -60,25 +60,18 @@ public sealed partial class CaretakerStage
             var game = ImGui.GetMainViewport();
             var screen = feet is { } at ? ScreenOf(at) ?? monitor : monitor;
             var stage = feet is { } put && Holds(game.WorkPos, game.WorkSize, put) ? (game.WorkPos, game.WorkSize) : screen;
-
-            // By what can be seen of the window, also while it's clear of that, or it would change size and place by turns. One
-            // that's too small to stand in doesn't count.
-            var seen = Vector2.Min(all.At + all.Size, monitor.At + monitor.Size) - Vector2.Max(all.At, monitor.At);
-            var body = CaretakerPlace.Needs(taller, drawnSize, Scale);
-            bubbleSize = Sized(seen.X >= body.X && seen.Y >= body.Y ? seen : stage.Item2);
-            var tall = carried ? 0 : BubbleTall;
-            (found, within) = CaretakerPlace.FindClear(feet, window, all, stage, screen, Scale, tall, taller, drawnSize, Unseen, drag.Going, bubbleSize);
+            (found, within) = CaretakerPlace.FindClearSized(feet, window, all, stage, screen, Scale, carried ? 0 : paperTall, taller, drawnSize, Unseen, drag.Going);
+            bubbleSize = found.BubbleSize;
             (drawnIn, pageIn) = (within is null ? 0 : id, id);
         }
         else
         {
             var around = Around;
-            bubbleSize = Unseen || carried ? Sized(around.Size) : CaretakerPlace.BubbleAt(feet, beside, around, Scale, paperTall, taller, drawnSize);
+
+            // Nothing shows its size while it's switched off.
+            bubbleSize = Unseen ? 1 : carried ? CaretakerPlace.BubbleFor(drawnSize, 0, around.Size, Scale) : CaretakerPlace.BubbleAt(feet, beside, around, Scale, paperTall, taller, drawnSize);
             found = CaretakerPlace.Find(feet, beside, around, Scale, carried ? 0 : BubbleTall, taller, drawnSize, bubbleSize);
         }
-
-        // Nothing shows its size while it's switched off.
-        float Sized(Vector2 room) => Unseen ? 1 : CaretakerPlace.BubbleFor(drawnSize, carried ? 0 : paperTall, room, Scale);
 
         returns = was != 0 && drawnIn == 0;
 
