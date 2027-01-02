@@ -109,6 +109,9 @@ public interface ICaretakerSettings : IMemoryKept
     /// <summary>Gets or sets when one of these was last changed, in milliseconds since 1970. Only the shared code sets it.</summary>
     long ChangedAt { get; set; }
 
+    /// <summary>Gets or sets when the single ones were changed, or null. Only the shared code reads and sets it, and it's kept as it is.</summary>
+    string? ChangeTimes { get; set; }
+
     /// <summary>Keeps what was changed.</summary>
     void Save();
 }

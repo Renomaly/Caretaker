@@ -166,6 +166,8 @@ internal sealed class PretendPlugin : ICaretakerHost, ICaretakerSettings, ICaret
 
     public long ChangedAt { get; set; }
 
+    public string? ChangeTimes { get; set; }
+
     public int Saves { get; private set; }
 
     Vector2 ICaretakerWindow.At => Place?.At ?? default;

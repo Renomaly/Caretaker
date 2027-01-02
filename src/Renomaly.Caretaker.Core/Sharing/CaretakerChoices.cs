@@ -5,7 +5,7 @@ namespace Renomaly.Caretaker;
 
 /// <summary>
 /// What the player chose for Caretaker and told him. Every plugin keeps a copy, so that one alone has it too, and what was changed last
-/// counts for all of them.
+/// counts for all of them, each setting by itself.
 /// </summary>
 public sealed record CaretakerChoices
 {
@@ -45,8 +45,11 @@ public sealed record CaretakerChoices
     /// <summary>Gets when the player last changed one of them, in milliseconds since 1970, or 0 for never.</summary>
     public long ChangedAt { get; init; }
 
+    /// <summary>Gets when the single settings were changed, as <see cref="ChoiceTimes"/> writes it, or null for all at the last change.</summary>
+    public string? Times { get; init; }
+
     /// <summary>Gets a value indicating whether the player changed something before there was a time to note.</summary>
-    public bool IsChosen => this with { Met = false, ChangedAt = 0 } != new CaretakerChoices();
+    public bool IsChosen => this with { Met = false, ChangedAt = 0, Times = null } != new CaretakerChoices();
 
     /// <summary>Gets what counts when two plugins have different ones.</summary>
     /// <param name="mine">What this plugin has.</param>
@@ -55,16 +58,17 @@ public sealed record CaretakerChoices
     {
         ArgumentNullException.ThrowIfNull(mine);
         ArgumentNullException.ThrowIfNull(theirs);
-        var (newer, older) = theirs.ChangedAt > mine.ChangedAt ? (theirs, mine) : (mine, theirs);
-
-        // A plugin that doesn't know his colour mustn't take the player's away when something else is changed there.
-        return newer with { Met = mine.Met || theirs.Met, Colour = newer.Colour ?? older.Colour };
+        return ChoiceTimes.Newest(mine, theirs) with { Met = mine.Met || theirs.Met };
     }
 
-    /// <summary>Gets the same, changed now. Also with a clock that was put back it's later than what was there.</summary>
+    /// <summary>Gets the same, with what differs from before changed now. Also with a clock that was put back that's later than what was there.</summary>
     /// <param name="now">What time it is.</param>
-    /// <param name="before">When something was changed before.</param>
-    public CaretakerChoices Changed(DateTimeOffset now, long before) => this with { ChangedAt = Math.Max(now.ToUnixTimeMilliseconds(), before + 1) };
+    /// <param name="before">How they were before.</param>
+    public CaretakerChoices Changed(DateTimeOffset now, CaretakerChoices before)
+    {
+        ArgumentNullException.ThrowIfNull(before);
+        return ChoiceTimes.Changed(this, before, Math.Max(now.ToUnixTimeMilliseconds(), before.ChangedAt + 1));
+    }
 
     /// <summary>Says nothing of what's in it, as what the player told him about themselves never belongs in a log.</summary>
     public override string ToString() => nameof(CaretakerChoices);
@@ -78,7 +82,7 @@ public sealed record CaretakerChoices
         ["quiet"] = Quiet,
         ["met"] = Met,
         ["changed"] = ChangedAt,
-    }.With("colour", Colour?.ToString()).With("at", Parcel.Of(At)).With("corner", Parcel.Of(Corner)).With("called", CalledBy).With("crop", FavouriteCrop);
+    }.With("colour", Colour?.ToString()).With("at", Parcel.Of(At)).With("corner", Parcel.Of(Corner)).With("called", CalledBy).With("crop", FavouriteCrop).With("times", Times);
 
     internal static CaretakerChoices Read(JsonObject from) => new()
     {
@@ -94,5 +98,6 @@ public sealed record CaretakerChoices
         CalledBy = from.Words("called") is { Length: <= Memory.LongestName } name ? name : null,
         FavouriteCrop = from.Words("crop"),
         ChangedAt = from.Long("changed"),
+        Times = from.Words("times"),
     };
 }
