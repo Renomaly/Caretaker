@@ -1,0 +1,19 @@
+name: Update plugins daily
+
+# For a plugin that had to wait, because another open pull request moved him already. It's apart from "Update plugins",
+# because GitHub turns a workflow with a schedule off after 60 days without changes here.
+on:
+  schedule:
+    - cron: '23 19 * * *'
+
+permissions:
+  actions: read
+  contents: read
+  pull-requests: read
+
+jobs:
+  update:
+    name: Daily
+    uses: ./.github/workflows/update-plugins.yml
+    secrets:
+      PLUGINS_TOKEN: ${{ secrets.PLUGINS_TOKEN }}
