@@ -61,8 +61,11 @@ public sealed partial class CaretakerStage
             var screen = feet is { } at ? ScreenOf(at) ?? monitor : monitor;
             var stage = feet is { } put && Holds(game.WorkPos, game.WorkSize, put) ? (game.WorkPos, game.WorkSize) : screen;
 
-            // By the window also while it's clear of that, or it would change size and place by turns.
-            bubbleSize = Sized(Vector2.Min(all.At + all.Size, monitor.At + monitor.Size) - Vector2.Max(all.At, monitor.At));
+            // By what can be seen of the window, also while it's clear of that, or it would change size and place by turns. One
+            // that's too small to stand in doesn't count.
+            var seen = Vector2.Min(all.At + all.Size, monitor.At + monitor.Size) - Vector2.Max(all.At, monitor.At);
+            var body = CaretakerPlace.Needs(taller, drawnSize, Scale);
+            bubbleSize = Sized(seen.X >= body.X && seen.Y >= body.Y ? seen : stage.Item2);
             var tall = carried ? 0 : BubbleTall;
             (found, within) = CaretakerPlace.FindClear(feet, window, all, stage, screen, Scale, tall, taller, drawnSize, Unseen, drag.Going, bubbleSize);
             (drawnIn, pageIn) = (within is null ? 0 : id, id);
@@ -71,7 +74,7 @@ public sealed partial class CaretakerStage
         {
             var around = Around;
             bubbleSize = Unseen || carried ? Sized(around.Size) : CaretakerPlace.BubbleAt(feet, beside, around, Scale, paperTall, taller, drawnSize);
-            found = CaretakerPlace.Find(feet, beside, around, Scale, BubbleTall, taller, drawnSize, bubbleSize);
+            found = CaretakerPlace.Find(feet, beside, around, Scale, carried ? 0 : BubbleTall, taller, drawnSize, bubbleSize);
         }
 
         // Nothing shows its size while it's switched off.

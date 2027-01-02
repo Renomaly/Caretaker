@@ -67,6 +67,12 @@ public readonly record struct CaretakerPlace(Vector2 Feet, bool Mirrored, bool P
     /// <param name="scale">The UI scale.</param>
     public (Vector2 From, Vector2 To) Body(float scale) => (Feet + (new Vector2(-72, -Tall) * scale * Size), Feet + (new Vector2(LanternSide - 6, 0) * scale * Size));
 
+    /// <summary>Gets how large a window has to be for Caretaker to stand in it.</summary>
+    /// <param name="taller">How much taller it is with what it wears.</param>
+    /// <param name="size">How large the player made it.</param>
+    /// <param name="scale">The UI scale.</param>
+    public static Vector2 Needs(float taller, float size, float scale) => new Vector2(HandSide + LanternSide, Tall + taller + (2 * Shadow)) * scale * size;
+
     /// <summary>Whether it's about where it stands by itself, beside the window.</summary>
     /// <param name="feet">Where its feet are.</param>
     /// <param name="window">the plugin's window, or null while it's closed.</param>
@@ -88,17 +94,13 @@ public readonly record struct CaretakerPlace(Vector2 Feet, bool Mirrored, bool P
     public static float BubbleFor(float size, float tall, Vector2 room, float scale)
     {
         var wants = MathF.Max(size, LeastBubble);
-        if (wants <= 1)
-        {
-            return wants;
-        }
 
         // Next to Caretaker, which is where it goes when there's no room over its head.
         var (wide, high) = ((room.X / scale) - ((HandSide + LanternSide + 14) * size) - (2 * Edge), (room.Y / scale) - (2 * Edge));
         var fits = MathF.Min(wide / BubbleWide, tall > 0 ? high / tall : float.MaxValue);
 
-        // In steps, so that it doesn't change a little with every answer. It was always this large at least.
-        return fits >= wants ? wants : MathF.Max(1, MathF.Floor(fits * 20) / 20);
+        // In steps, so that it doesn't change a little with every answer.
+        return fits >= wants ? wants : MathF.Max(LeastBubble, MathF.Floor(fits * 20) / 20);
     }
 
     /// <summary>Finds its place.</summary>
@@ -110,7 +112,11 @@ public readonly record struct CaretakerPlace(Vector2 Feet, bool Mirrored, bool P
     /// <param name="taller">How much taller it is with what it wears.</param>
     /// <param name="size">How large the player made it.</param>
     /// <param name="bubbleSize">How large its bubble is.</param>
-    public static CaretakerPlace Find(Vector2? put, (Vector2 At, Vector2 Size)? window, (Vector2 At, Vector2 Size)? screen, float scale, float bubble, float taller = 0, float size = 1, float bubbleSize = 1)
+    public static CaretakerPlace Find(Vector2? put, (Vector2 At, Vector2 Size)? window, (Vector2 At, Vector2 Size)? screen, float scale, float bubble, float taller = 0, float size = 1, float bubbleSize = 1) =>
+        Found(put, window, screen, scale, bubble, taller, size, bubbleSize, true);
+
+    // Whether it may step aside for its bubble, or stands where it is without regard to that.
+    private static CaretakerPlace Found(Vector2? put, (Vector2 At, Vector2 Size)? window, (Vector2 At, Vector2 Size)? screen, float scale, float bubble, float taller, float size, float bubbleSize, bool steps)
     {
         // Of the figure, which has its own size, and of the bubble.
         var own = scale * size;
@@ -146,7 +152,17 @@ public readonly record struct CaretakerPlace(Vector2 Feet, bool Mirrored, bool P
         var crowded = feet.Y - ((BubbleUp + taller) * own) - bubble < from.Y;
         if (crowded)
         {
-            mirrored = feet.X + ((LanternSide + 14) * own) + (((BubbleWide * bubbleSize) + Edge) * scale) > to.X;
+            // On its right if there's room, or else on the side with more. Where neither has enough, as in a small game window,
+            // it steps aside as far as it has to, or words would be cut off (Curio, 2027-01-01).
+            var wide = ((BubbleWide * bubbleSize) + Edge) * scale;
+            var (right, left) = (feet.X + ((LanternSide + 14) * own) + wide - to.X, from.X - feet.X + ((HandSide + 14) * own) + wide);
+            mirrored = right > 0 && left < right;
+            var over = MathF.Ceiling(mirrored ? left : right);
+            if (steps && bubble > 0 && over > 0)
+            {
+                var (first, last) = (from.X + (HandSide * own), to.X - (LanternSide * own));
+                feet.X = Math.Clamp(feet.X + (mirrored ? over : -over), first, MathF.Max(first, last));
+            }
         }
 
         return new CaretakerPlace(Vector2.Round(feet), mirrored, onRight, crowded, taller, size, bubbleSize) { Least = MathF.Min(from.Y + bubble, to.Y - (2 * Edge * scale)) + (Edge * scale) };
@@ -163,15 +179,15 @@ public readonly record struct CaretakerPlace(Vector2 Feet, bool Mirrored, bool P
     public static float BubbleAt(Vector2? put, (Vector2 At, Vector2 Size)? window, (Vector2 At, Vector2 Size) screen, float scale, float tall, float taller = 0, float size = 1)
     {
         var bubble = BubbleFor(size, tall, screen.Size, scale);
-        while (bubble > 1)
+        while (bubble > LeastBubble)
         {
-            var (from, to) = Find(put, window, screen, scale, tall * scale * bubble, taller, size, bubble).Paper(scale, tall * scale * bubble, false);
+            var (from, to) = Found(put, window, screen, scale, tall * scale * bubble, taller, size, bubble, false).Paper(scale, tall * scale * bubble, false);
             if (from.X >= screen.At.X && to.X <= screen.At.X + screen.Size.X)
             {
                 break;
             }
 
-            bubble = MathF.Max(1, (MathF.Ceiling((bubble * 20) - 0.01f) - 1) / 20);
+            bubble = MathF.Max(LeastBubble, (MathF.Ceiling((bubble * 20) - 0.01f) - 1) / 20);
         }
 
         return bubble;
@@ -227,7 +243,7 @@ public readonly record struct CaretakerPlace(Vector2 Feet, bool Mirrored, bool P
         // was dragged down over the screen's lower edge (DalamudQA, 2026-12-30): it steps aside then.
         var from = Vector2.Max(over.At, screen.At);
         var room = Vector2.Min(over.At + over.Size, screen.At + screen.Size) - from;
-        var needs = new Vector2(HandSide + LanternSide, Tall + taller + (2 * Shadow)) * scale * size;
+        var needs = Needs(taller, size, scale);
         var fits = room.X >= needs.X && room.Y >= needs.Y;
         if (!fits || room.Y < bubble + (2 * Edge * scale))
         {
