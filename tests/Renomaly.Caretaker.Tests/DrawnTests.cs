@@ -103,6 +103,26 @@ public sealed unsafe class DrawnTests : IDisposable
         static Vector2 Bubble() => ImGuiP.FindWindowByName("##curio-caretaker-bubble").Size;
     }
 
+    /// <summary>Things to choose from are told apart by their whole name, which takes a second line where it has to.</summary>
+    [DrawnFact]
+    public void ALongNameOfARowGetsAnotherLine()
+    {
+        curio.Share.Toggle(curio.At + new Vector2(300, 20));
+        Frames(240);
+        var plain = Tall("Wall");
+        Assert.Equal(plain + 21, Tall("Glade Mansion Wall with a name that is too long"), 1f);
+        Assert.Equal(plain + 42, Tall(string.Join(' ', Enumerable.Repeat("Glade Mansion Wall", 20))), 1f);
+        Assert.Empty(game.Troubles);
+
+        float Tall(string name)
+        {
+            // With a picture, as an icon needs Dalamud's own typeface.
+            curio.Stage.Tell(new CaretakerReply("Which one?") { Looks = false, Rows = [new(name, FontAwesomeIcon.Home) { Picture = 0, Note = "A wall", Value = "148,000 gil" }] });
+            Frames(300);
+            return ImGuiP.FindWindowByName("##curio-caretaker-bubble").Size.Y;
+        }
+    }
+
     [DrawnFact]
     public void HeGoesWithTheWindowHeIsBeside()
     {

@@ -15,7 +15,10 @@ public sealed partial class CaretakerStage
     // Around what's in the bubble, how wide its words can be, and how tall their lines are.
     private const float PadX = 20, PadY = 16;
     private const float Room = CaretakerPlace.BubbleWide - (2 * PadX);
-    private const float SpeechLine = 27, AskedLine = 20, PlainRow = 37, FullRow = 50, ButtonTall = 38, ChipTall = 28, NoteLine = 19;
+    private const float SpeechLine = 27, AskedLine = 20, PlainRow = 37, FullRow = 50, ButtonTall = 38, ChipTall = 28, NoteLine = 19, TitleLine = 21;
+
+    // How many lines the name of a row can have before it's cut off.
+    private const int TitleLines = 3;
 
     // The field for questions: how tall it is, how far it stays away from the bubble's edges, and what's over it.
     private const float FieldTall = 38, FieldEdge = 14, FieldOver = 12;
@@ -460,7 +463,25 @@ public sealed partial class CaretakerStage
         return tall + (now.Note is { } note ? 10 + (pen.Wrap(CaretakerFace.Note, note, Room).Count * NoteLine) : 0);
     }
 
-    private float TallOf(CaretakerPen pen, CaretakerRow row) => row.Note is null && row.Picture is null ? PlainRow : row is { Whole: true, Note: { } note } ? 32 + (pen.Wrap(CaretakerFace.Note, note, Room - 28).Count * NoteLine) : FullRow;
+    private float TallOf(CaretakerPen pen, CaretakerRow row)
+    {
+        var tall = row.Note is null && row.Picture is null ? PlainRow : row is { Whole: true, Note: { } note } ? 32 + (pen.Wrap(CaretakerFace.Note, note, Room - 28).Count * NoteLine) : FullRow;
+        return tall + ((TitleOf(pen, row).Count - 1) * TitleLine);
+    }
+
+    // The name of a row, on as many lines as it needs beside its value: things to choose from often differ only in their last
+    // word (DalamudQA, 2027-01-02: three walls were all "Glade Mansion Wall (Co…").
+    private static List<string> TitleOf(CaretakerPen pen, CaretakerRow row)
+    {
+        var face = row.Note is null ? CaretakerFace.Body : CaretakerFace.Strong;
+        var room = Room - (row.Picture is null ? 28 : 48) - (row.Run is null ? 0 : 18) - (row.Value is { } value ? pen.Width(CaretakerFace.Strong, value) + 10 : 0);
+        var lines = pen.Wrap(face, row.Title, room);
+        return
+        [
+            .. lines.Take(TitleLines - 1).Select(l => pen.Fit(face, l, room)),
+            .. lines.Count < TitleLines ? [] : new[] { pen.Fit(face, string.Join(' ', lines.Skip(TitleLines - 1)), room) },
+        ];
+    }
 
     private List<List<CaretakerButton>> ChipLines(CaretakerPen pen, IReadOnlyList<CaretakerButton> chips)
     {
@@ -594,21 +615,29 @@ public sealed partial class CaretakerStage
         {
             var wide = pen.Width(CaretakerFace.Strong, value);
             pen.Write(CaretakerFace.Strong, end - wide, y, row.Note is null ? tall : 32, Paint.Of(row.Tone), value);
-            end -= wide + 10;
         }
 
+        var title = TitleOf(pen, row);
+        var more = (title.Count - 1) * TitleLine;
         if (row.Note is { } note)
         {
-            pen.Write(CaretakerFace.Strong, x, y + 5, 21, Paint.Text, pen.Fit(CaretakerFace.Strong, row.Title, end - x));
+            for (var i = 0; i < title.Count; i++)
+            {
+                pen.Write(CaretakerFace.Strong, x, y + 5 + (i * TitleLine), TitleLine, Paint.Text, title[i]);
+            }
+
             var lines = row.Whole ? pen.Wrap(CaretakerFace.Note, note, Room - 28) : [pen.Fit(CaretakerFace.Note, note, PadX + Room - (row.Run is null ? 0 : 18) - x)];
             for (var i = 0; i < lines.Count; i++)
             {
-                pen.Write(CaretakerFace.Note, x, y + 26 + (i * NoteLine), NoteLine, Paint.Muted, lines[i]);
+                pen.Write(CaretakerFace.Note, x, y + 26 + more + (i * NoteLine), NoteLine, Paint.Muted, lines[i]);
             }
         }
         else
         {
-            pen.Write(CaretakerFace.Body, x, y, tall, Paint.Text, pen.Fit(CaretakerFace.Body, row.Title, end - x));
+            for (var i = 0; i < title.Count; i++)
+            {
+                pen.Write(CaretakerFace.Body, x, y + (i * TitleLine), tall - more, Paint.Text, title[i]);
+            }
         }
 
         if (pressed)
