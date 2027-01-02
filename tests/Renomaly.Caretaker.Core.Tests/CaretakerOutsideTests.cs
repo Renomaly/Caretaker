@@ -39,11 +39,10 @@ public class CaretakerOutsideTests
         void Check((Vector2 At, Vector2 Size) over, Vector2? put, float tall, (Vector2 At, Vector2 Size) screen)
         {
             // The bubble is as large as it is, where there's room.
-            var seen = Vector2.Min(over.At + over.Size, screen.At + screen.Size) - Vector2.Max(over.At, screen.At);
-            var bubbleSize = CaretakerPlace.BubbleFor(size, tall / scale, seen, scale);
+            var (place, within) = CaretakerPlace.FindClearSized(put, over, over, put is null ? screen : Game, screen, scale, tall / scale, 0, size, false, false);
+            var bubbleSize = place.BubbleSize;
             tall *= bubbleSize;
             var width = 366 * scale * bubbleSize;
-            var (place, within) = CaretakerPlace.FindClear(put, over, over, put is null ? screen : Game, screen, scale, tall, 0, size, bubbleSize: bubbleSize);
             var (from, to) = place.Body(scale);
             var words = $"window {over.At}, put {put}, bubble {tall}, screen {screen.Size}: {from} to {to}";
             if (within is not var (at, room))
@@ -74,6 +73,49 @@ public class CaretakerOutsideTests
                 Assert.True(start >= at.X - 1 && start + width <= at.X + room.X + 1, $"{words}, bubble from {start} in {at} {room}");
             }
         }
+    }
+
+    /// <summary>
+    /// A narrow or low window makes the bubble smaller only where words would be cut off or hidden otherwise (Curio,
+    /// 2027-01-02: at 100% it went down to 80% beside every window narrower than 626).
+    /// </summary>
+    [Theory]
+    [InlineData(500, 700, 200)]
+    [InlineData(500, 700, 300)]
+    [InlineData(420, 800, 300)]
+    [InlineData(900, 300, 460)]
+    public void TheBubbleIsOnlySmallerWhereItHasToBe(float wide, float high, float tall)
+    {
+        for (var x = -200; x <= 3600; x += 100)
+        {
+            (Vector2 At, Vector2 Size) window = (new(x, 300), new(wide, high));
+            foreach (var put in new Vector2?[] { null, new(200, 900), new(960, 700), new(1700, 1000) })
+            {
+                var stage = put is null ? Wide : Game;
+                var size = CaretakerPlace.FindClearSized(put, window, window, stage, Wide, 1, tall, 0, 1, false, false).Place.BubbleSize;
+                if (size >= 1)
+                {
+                    continue;
+                }
+
+                var (place, within) = CaretakerPlace.FindClear(put, window, window, stage, Wide, 1, tall);
+                var (corner, side) = place.Bubble(1);
+                var from = corner - (new Vector2(366, tall) * side);
+                var (at, room) = within ?? stage;
+                var shows = from.X >= at.X && from.Y >= at.Y && from.X + 366 <= at.X + room.X && from.Y + tall <= at.Y + room.Y;
+                Assert.False(shows && (within is not null || (!Meets(from, from + new Vector2(366, tall), window, 1) && !Meets(place.Body(1).From, place.Body(1).To, window, 1))), $"window {window.At}, put {put}: {size}, but it shows at {from} in {at} {room}");
+            }
+        }
+    }
+
+    [Fact]
+    public void BesideANarrowWindowTheBubbleIsAsItComes()
+    {
+        (Vector2 At, Vector2 Size) window = (new(1000, 300), new(500, 700));
+        var (place, within) = CaretakerPlace.FindClearSized(null, window, window, Wide, Wide, 1, 300, 0, 1, false, false);
+        Assert.Null(within);
+        Assert.Equal(1, place.BubbleSize);
+        Assert.Equal(1.6f, CaretakerPlace.FindClearSized(null, window, window, Wide, Wide, 1, 300, 0, 1.6f, false, false).Place.BubbleSize);
     }
 
     /// <summary>As DalamudQA saw it: put down on the right at 160%, then the window is dragged over it past the game's edge.</summary>
