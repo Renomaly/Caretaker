@@ -196,4 +196,49 @@ public class CaretakerSizeTests
         Assert.Equal((800f, 800f), (small.To.Y, large.To.Y));
         Assert.Equal(1.6f / 0.6f, (large.To.Y - large.From.Y) / (small.To.Y - small.From.Y), 3);
     }
+
+    /// <summary>
+    /// A large one stands beside the window wherever it did before its bubble grew with it. It went onto the page instead, and
+    /// put down beside the window it didn't go with that (found after DalamudQA's check, 2027-01-02).
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Sizes))]
+    public void ItStandsBesideTheWindowWhereItDidBefore(float scale, float size)
+    {
+        foreach (var wide in new[] { 560f, 900 })
+        {
+            foreach (var left in new[] { 0f, 100, 300, 510, 800, 1000, 1300 })
+            {
+                var window = (At: new Vector2(left, 140), Size: new Vector2(wide, 800));
+                var before = CaretakerPlace.Find(null, window, Screen, scale, 0, 0, size).Feet;
+                if (!Beside(before))
+                {
+                    continue;
+                }
+
+                foreach (var tall in new[] { 0f, 150, 450 })
+                {
+                    var bubble = CaretakerPlace.BubbleAt(null, window, Screen, scale, tall, 0, size);
+                    var now = CaretakerPlace.Find(null, window, Screen, scale, 0, 0, size, bubble).Feet;
+                    Assert.True(Beside(now), $"{window}, {tall} tall: at {now} with a bubble of {bubble}");
+                    Assert.True(CaretakerPlace.IsHome(now, window, Screen, scale, size, bubble));
+                }
+
+                // Its feet are 82 from the window on its right, and 126 on its left, less the 12 it reaches over that.
+                bool Beside(Vector2 feet) => MathF.Abs(feet.X - (left + wide + (((82 * size) - 12) * scale))) <= 1 || MathF.Abs(feet.X - (left - (((126 * size) - 12) * scale))) <= 1;
+            }
+        }
+    }
+
+    /// <summary>With the window in the middle of the screen, at the largest size: beside it, with a bubble that fits there.</summary>
+    [Fact]
+    public void TheBubbleIsSmallerRatherThanOverThePage()
+    {
+        var window = (new Vector2(510, 140), new Vector2(900, 800));
+        var bubble = CaretakerPlace.BubbleAt(null, window, Screen, 1, 150, 0, 1.6f);
+        Assert.Equal(1.2f, bubble, 0.001f);
+        var place = CaretakerPlace.Find(null, window, Screen, 1, 150 * bubble, 0, 1.6f, bubble);
+        Assert.True(place.Feet.X > 1410);
+        Assert.True(CaretakerPlace.IsHome(place.Feet, window, Screen, 1, 1.6f, bubble));
+    }
 }

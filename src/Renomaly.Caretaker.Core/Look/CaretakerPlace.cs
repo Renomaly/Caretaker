@@ -129,8 +129,7 @@ public readonly record struct CaretakerPlace(Vector2 Feet, bool Mirrored, bool P
         else if (window is var (corner, wide))
         {
             var end = corner + wide;
-            var beside = end.X + (Beside * own) - (Overlap * scale);
-            var before = corner.X - (LanternSide * own) + (Overlap * scale);
+            var (beside, before) = (RightOf((corner, wide), scale, size), LeftOf((corner, wide), scale, size));
             var down = Math.Clamp(end.Y - (Shadow * own), from.Y + tall, Math.Max(from.Y + tall, to.Y - under));
             (feet, mirrored) = beside + reach <= to.X ? (new Vector2(beside, down), false)
                 : before - reach >= from.X ? (new Vector2(before, down), true)
@@ -162,7 +161,7 @@ public readonly record struct CaretakerPlace(Vector2 Feet, bool Mirrored, bool P
         return new CaretakerPlace(Vector2.Round(feet), mirrored, onRight, crowded, taller, size, bubbleSize) { Least = MathF.Min(from.Y + bubble, to.Y - (2 * Edge * scale)) + (Edge * scale) };
     }
 
-    /// <summary>Gets how large the bubble is where Caretaker stands: smaller than it would be when it ran off the side of the screen there.</summary>
+    /// <summary>Gets how large the bubble is where Caretaker stands: smaller where it would run off the side of the screen, or keep Caretaker from standing beside the window.</summary>
     /// <param name="put">Where the player put its feet, or null to stand beside the window.</param>
     /// <param name="window">the plugin's window, or null while it's closed.</param>
     /// <param name="screen">The game's window.</param>
@@ -173,6 +172,27 @@ public readonly record struct CaretakerPlace(Vector2 Feet, bool Mirrored, bool P
     public static float BubbleAt(Vector2? put, (Vector2 At, Vector2 Size)? window, (Vector2 At, Vector2 Size) screen, float scale, float tall, float taller = 0, float size = 1)
     {
         var bubble = BubbleFor(size, tall, screen.Size, scale);
+        if (put is null && window is { } page)
+        {
+            // Rather a smaller bubble than that it moves onto the page, where a large one doesn't fit beside that. Down to how it
+            // comes, which is what decided where it stands before the bubble grew with it. Without room for that one, it's over
+            // the page anyway.
+            for (var less = bubble; ; less = MathF.Max(1, Smaller(less)))
+            {
+                var feet = Found(null, window, screen, scale, 0, taller, size, less, false).Feet.X;
+                if (MathF.Abs(feet - RightOf(page, scale, size)) <= 1 || MathF.Abs(feet - LeftOf(page, scale, size)) <= 1)
+                {
+                    bubble = less;
+                    break;
+                }
+
+                if (less <= 1)
+                {
+                    break;
+                }
+            }
+        }
+
         while (bubble > LeastBubble)
         {
             var (from, to) = Found(put, window, screen, scale, tall * scale * bubble, taller, size, bubble, false).Paper(scale, tall * scale * bubble, false);
@@ -353,6 +373,11 @@ public readonly record struct CaretakerPlace(Vector2 Feet, bool Mirrored, bool P
             bubble = Smaller(bubble);
         }
     }
+
+    // Where its feet are on either side of the window.
+    private static float RightOf((Vector2 At, Vector2 Size) window, float scale, float size) => window.At.X + window.Size.X + (((Beside * size) - Overlap) * scale);
+
+    private static float LeftOf((Vector2 At, Vector2 Size) window, float scale, float size) => window.At.X - (((LanternSide * size) - Overlap) * scale);
 
     private static float Smaller(float bubble) => MathF.Max(LeastBubble, (MathF.Ceiling((bubble * 20) - 0.01f) - 1) / 20);
 
