@@ -38,6 +38,8 @@ His bubble is as large as he is, down to 80%, where its words can still be read,
 
 Players pick the bubble's colour from a small set, and it counts in every plugin like their other choices. A plugin keeps it as `Colour`, draws `CaretakerSwatches` in its settings, and gives what was picked to `CaretakerShare.Paint`.
 
+Of each choice, the one that was made last counts. So a plugin also keeps `ChangedAt` and `ChangeTimes`, and never sets them itself.
+
 ## His little acts
 
 `CaretakerSkits` holds them, and `PropMesh` builds what he holds out of simple shapes. A plugin has him do one with an answer through `CaretakerReply.Mood`, such as `CaretakerAct.Water` for a garden, `CaretakerAct.Sold` for a plot, or `CaretakerAct.Job` with the job's number in `CaretakerReply.Job`. When nobody needs him, `CaretakerPastime` picks one now and then. Players who turned moving pictures off don't see them.

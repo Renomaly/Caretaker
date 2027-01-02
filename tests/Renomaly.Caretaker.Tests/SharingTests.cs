@@ -391,6 +391,25 @@ public class SharingTests
         Assert.Equal((130, 130), (estate.Size, curio.Size));
     }
 
+    // Likely what DalamudQA saw on EstateKeeper 227, 2027-01-02: 99% became 90% by itself.
+    [Fact]
+    public void AnOldSizeDoesNotComeBackWithSomethingElse()
+    {
+        var curio = game.Load("Curio", before: p => (p.Size, p.ChangedAt) = (90, 1000));
+        game.Seconds();
+
+        // As when he gets a corner, is carried or gets another colour while EstateKeeper isn't there.
+        curio.Corner = new(30, 40);
+        game.Seconds();
+        game.Unload(curio);
+        curio = game.Load("Curio", before: p => (p.Size, p.Corner, p.ChangedAt, p.ChangeTimes) = (curio.Size, curio.Corner, curio.ChangedAt, curio.ChangeTimes));
+        game.Seconds();
+        var estate = game.Load("EstateKeeper", before: p => (p.Size, p.ChangedAt) = (99, 2000));
+        game.Seconds(2);
+        Assert.All([curio, estate], p => Assert.Equal((99, new Vector2(30, 40)), (p.Size, p.Corner)));
+        Assert.Empty(game.Troubles);
+    }
+
     [Fact]
     public void HeIntroducesHimselfOnce()
     {

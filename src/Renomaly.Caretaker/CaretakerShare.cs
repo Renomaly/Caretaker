@@ -462,6 +462,7 @@ public sealed partial class CaretakerShare : IDisposable
         FavouriteCrop = host.Settings.FavouriteCrop,
         Met = host.Settings.Met,
         ChangedAt = host.Settings.ChangedAt,
+        Times = host.Settings.ChangeTimes,
     };
 
     // The player may have changed something in this plugin.
@@ -479,8 +480,8 @@ public sealed partial class CaretakerShare : IDisposable
             return;
         }
 
-        choices = now.Changed(DateTimeOffset.UtcNow, choices.ChangedAt);
-        host.Settings.ChangedAt = choices.ChangedAt;
+        choices = now.Changed(DateTimeOffset.UtcNow, choices);
+        (host.Settings.ChangedAt, host.Settings.ChangeTimes) = (choices.ChangedAt, choices.Times);
         host.Settings.Save();
     }
 
@@ -498,6 +499,7 @@ public sealed partial class CaretakerShare : IDisposable
         (mine.Shown, mine.Brings, mine.Outfits, mine.Size) = (next.Shown, next.Brings, next.Outfits, next.Size);
         (mine.Quiet, mine.At, mine.Met, mine.ChangedAt) = (next.Quiet, next.At, next.Met, next.ChangedAt);
         (mine.Corner, mine.CalledBy, mine.FavouriteCrop) = (next.Corner, next.CalledBy, next.FavouriteCrop);
+        mine.ChangeTimes = next.Times;
         mine.Colour = next.Colour ?? mine.Colour;
         mine.Save();
         if (Shows && next.Shown != before.Shown)
