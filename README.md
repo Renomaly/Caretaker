@@ -30,7 +30,7 @@ Every plugin carries him, and the one with the newest Caretaker shows him. While
 
 Plugins pass only text to each other, through Dalamud. A part that a version doesn't know is ignored. Raise `CaretakerCard.Newest` with everything that changes him. Raise `Speaks` and `Understands` only when older versions couldn't follow any more.
 
-`tests/Renomaly.Caretaker.Pretend` is a second plugin for trying this in the game. Build it, add `CaretakerGuest.dll` to Dalamud's dev plugins, and open it with `/guest`. It's also the shortest example of everything a plugin has to do. It's never published.
+`tests/Renomaly.Caretaker.Pretend` is a second plugin for trying this in the game. Build it, add `CaretakerGuest.dll` to Dalamud's dev plugins, and open it with `/guest`. It's also a small example of a plugin that uses him, though it doesn't send him home at a logout. It's never published.
 
 ## Updating plugins
 
@@ -72,7 +72,7 @@ The second line tests several plugins sharing him. Its tests that draw real wind
 
 ## What he remembers
 
-What the player wants to be called and their favourite crop are kept by the plugin (`IMemoryKept`), on the player's computer only. So are his own corner and the place where the player put him. Plugins that share him pass all of it to each other, and he forgets the name and the crop when he's asked to. A plugin must keep both out of its logs and bug reports.
+What the player wants to be called and their favourite crop are kept by the plugin (`IMemoryKept`), on the player's computer only. So are his own corner and the place where the player put him. Plugins that share him pass all of it to each other, and he forgets the name and the crop when he's asked to. A plugin must keep the name and the crop out of its logs and bug reports.
 
 ## Licence
 
